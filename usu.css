@@ -264,3 +264,4 @@ header .signin{flex:none;flex-wrap:nowrap;width:auto}
 .ptile .pn>span:first-child{flex:1 1 auto;min-width:0;text-align:left}
 .ptile .pp{flex:none;min-width:3.2em;text-align:right}
 .ptile .mini{flex:none}
+button.link{text-align:left}

@@ -64,9 +64,11 @@ const supList = () => [...new Set([...FOUNDERS, ...((S.roles.supervisors) || [])
 
 // ---------- render ----------
 function render() {
-  const views = S.sup ? ['home', 'checklist', 'social', 'overview', 'activity', 'requests', 'responses', 'manage', 'guide'] : S.email && S.myPids.length ? ['home', 'checklist', 'overview', 'social', 'guide'] : ['home', 'checklist', 'overview', 'social'];
+  const views = S.sup ? ['home', 'checklist', 'social', 'overview', 'activity', 'requests', 'responses', 'manage'] : ['home', 'checklist', 'overview', 'social'];
+  const guides = S.sup ? ['guide-sup', 'guide-admin'] : S.email && S.myPids.length ? ['guide-admin'] : [];
+  if (S.want && S.want !== S.view && (views.includes(S.want) || guides.includes(S.want))) S.view = S.want; // a page opened by link before sign-in finished loading
   if (S.view === 'signin' && S.email) S.view = 'home';
-  if (S.view !== 'signin' && !views.includes(S.view)) S.view = 'home';
+  if (S.view !== 'signin' && !views.includes(S.view) && !guides.includes(S.view)) S.view = 'home';
   const newReqs = S.reqs.filter(r => r.status === 'new').length;
   const labels = { social: 'Social', requests: 'Requests' + (newReqs ? ` (${newReqs})` : ''), home: 'Home', checklist: S.myPids.length && !S.sup ? 'My checklist' : 'Partner pages', overview: 'All partners', activity: 'Activity', manage: 'Manage', responses: 'Responses', guide: 'Guide' };
   $('#nav').innerHTML = views.map(v => `<a href="#${v}"${v === S.view ? ' aria-current="page"' : ''}>${labels[v]}</a>`).join('');
@@ -76,6 +78,7 @@ function render() {
   $('#hero').className = home ? 'uhero' : 'band wrap';
   $('#main').className = home ? 'uhome' : 'band wrap';
   const fs = $('#footSignin'); if (fs) fs.hidden = !!S.email;
+  const gs = $('#footGuideSup'), ga = $('#footGuideAdmin'); if (gs) gs.hidden = !guides.includes('guide-sup'); if (ga) ga.hidden = !guides.includes('guide-admin');
   renderHero();
   if (S.mustChange && S.email) return renderNewPw();
   if (S.view === 'signin') return renderSignin();
@@ -84,7 +87,7 @@ function render() {
   if (S.view === S.shownView && ae && $('#main').contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !ae.readOnly) { S.dirty = true; return; } // don't wipe what someone is typing, unless they changed pages
   S.shownView = S.view;
   S.dirty = false;
-  ({ home: renderHome, checklist: renderList, overview: renderOverview, activity: renderActivity, manage: renderManage, requests: renderRequests, social: renderSocial, responses: renderResponses, guide: renderGuide })[S.view]();
+  ({ home: renderHome, checklist: renderList, overview: renderOverview, activity: renderActivity, manage: renderManage, requests: renderRequests, social: renderSocial, responses: renderResponses, 'guide-sup': () => renderGuide(GUIDE_SUP), 'guide-admin': () => renderGuide(GUIDE_ADMIN) })[S.view]();
 }
 function countdown() {
   const d = daysTo(S.cfg.date), name = `<span class="nw">${esc(S.cfg.name || 'A Day of Giving')}</span>`;
@@ -105,7 +108,7 @@ function renderHero() {
   if (S.view === 'social') { h.innerHTML = `<div class="hero"><div><h1>Social media</h1><p>Plan your posts together, and grab official A Day of Giving graphics and sample posts.</p></div><div>${countdown()}</div></div>`; return; }
   if (S.view !== 'checklist') {
     const pct = sum(S.partners);
-    const title = { manage: 'Manage the portal', activity: 'Admin activity', overview: 'Campus readiness', signin: 'Sign in', requests: 'Contact requests', social: 'Social media' }[S.view] || 'USU <span class="nw">A Day of Giving:</span> Partner Portal';
+    const title = { manage: 'Manage the portal', activity: 'Admin activity', overview: 'Campus readiness', signin: 'Sign in', requests: 'Contact requests', social: 'Social media', responses: 'Responses', 'guide-sup': 'Supervisor guide', 'guide-admin': 'Admin guide' }[S.view] || 'USU <span class="nw">A Day of Giving:</span> Partner Portal';
     const logo = S.view === 'home' ? '<img class="hlogo" src="images/aday-white.png" width="950" height="656" alt="A Day of Giving logo">' : '';
     h.innerHTML = `<div class="hero${S.view === 'home' ? ' home' : ''}"><div class="titlerow">${logo}<div><h1>${title}</h1><p>${S.partners.length} campus partner${S.partners.length === 1 ? '' : 's'} · ${S.tasks.length} task${S.tasks.length === 1 ? '' : 's'} each${S.view === 'home' ? ' · <a href="#contact" style="color:#fff">Contact the team</a>' : ''}</p></div></div><div>${countdown()}</div></div>
     <div class="overall"><div class="big">${pct}%<small>of all partner tasks complete</small></div><div class="meter"><i style="width:${pct}%"></i></div></div>
@@ -470,8 +473,9 @@ const GUIDE_ADMIN = `<h2>Partner admin guide</h2><p class="small">For campus par
 <li>Upload buttons open your Box folder for photos, videos and documents.</li></ul>
 <h3>Social media</h3><p>On <b>Social</b>, add your planned posts to the shared calendar, ideally 60 days before the event, and download official graphics and sample posts.</p>
 <h3>Need help?</h3><p>Use the contact form on the <a href="#contact">Home page</a>.</p>`;
-function renderGuide() {
-  $('#main').innerHTML = `${S.sup ? `<section class="card guide">${GUIDE_SUP}</section>` : ''}<section class="card guide">${GUIDE_ADMIN}${S.sup ? '<p class="small"><i>This is the guide your partner admins see.</i></p>' : ''}</section>
+function renderGuide(html) {
+  const other = S.sup ? (html === GUIDE_SUP ? '<a href="#guide-admin">See the partner admin guide</a>' : '<i>This is the guide your partner admins see.</i> <a href="#guide-sup">See the supervisor guide</a>') : '';
+  $('#main').innerHTML = `<section class="card guide">${html}${other ? `<p class="small" style="margin-top:18px">${other}</p>` : ''}</section>
   <p class="small" style="text-align:center"><button data-act="printGuide">Print this guide</button></p>`;
 }
 
@@ -774,7 +778,7 @@ onAuthStateChanged(auth, u => {
 function route() {
   if (S.needEmail) { S.view = 'signin'; render(); return; }
   const h = (location.hash || '#home').slice(1), toC = h === 'contact';
-  S.view = toC ? 'home' : h; S.confirm = null; render(); if (toC) document.getElementById('contact')?.scrollIntoView();
+  S.view = toC ? 'home' : h; S.want = S.view; S.confirm = null; render(); if (toC) document.getElementById('contact')?.scrollIntoView();
 }
 window.addEventListener('hashchange', route);
 route();

@@ -2,201 +2,41 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MOCKUP – A Day of Giving: Partner Portal (USU style)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Day of Giving: Partner Portal</title>
+<meta name="description" content="USU A Day of Giving Partner Portal: campus-wide and per-partner preparation progress, partner checklists and contacts for the Day of Giving team.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<style>
-:root{--navy:#0f2439;--navy2:#1c2c44;--band:#00213a;--foot:#2e3a54;--foot2:#1f2940;--sky:#00a0df;--btn:#2a78c0;--ink:#1d2433;--muted:#4a5568;--line:#d9dee6}
-*{box-sizing:border-box}
-body{margin:0;font:17px/1.55 "Source Sans 3",system-ui,sans-serif;color:var(--ink);background:#fff}
-h1,h2,h3,h4{font-family:"Roboto Condensed",sans-serif;font-weight:700;margin:0;line-height:1.15}
-a{color:inherit}
-.wrap{max-width:1140px;margin:0 auto;padding:0 24px}
-.mock{background:#ffd34d;color:#1d2433;text-align:center;font:700 13px "Source Sans 3",sans-serif;padding:6px;letter-spacing:.04em}
-/* Header */
-.util{background:var(--navy);color:#fff;font:600 11px "Source Sans 3",sans-serif;letter-spacing:.05em;text-transform:uppercase}
-.util .wrap{display:flex;justify-content:flex-end;gap:22px;padding-top:8px}
-.masthead{background:var(--navy);color:#fff;padding:10px 0 20px}
-.masthead .wrap{display:flex;align-items:center;gap:16px}
-.wordmark{font:700 21px "Source Sans 3",sans-serif;letter-spacing:-.01em}.wordmark span{font-weight:400}
-.site{border-left:1px solid #ffffff99;padding-left:16px;line-height:1.2}
-.site b{display:block;font:400 21px "Roboto Condensed",sans-serif}.site small{font-size:14px}
-.navbar{background:var(--navy2);color:#fff}
-.navbar .wrap{display:flex;align-items:stretch;justify-content:space-between}
-.navbar nav{display:flex;gap:4px}
-@media(max-width:560px){.navbar .btn{align-self:flex-start;margin-top:4px}}
-.navbar nav a{font:400 15px "Roboto Condensed",sans-serif;text-decoration:none;padding:12px 10px}
-.navbar nav a[aria-current]{box-shadow:inset 0 -3px 0 var(--sky)}
-.btn{display:inline-block;white-space:nowrap;background:var(--btn);color:#fff;font:700 15px "Roboto Condensed",sans-serif;text-decoration:none;padding:12px 26px;border:0}
-.btn.dark{background:var(--navy);text-transform:uppercase;font-size:13px;padding:8px 12px;border-radius:2px}
-.btn.round{border-radius:3px;text-transform:uppercase}
-/* Hero */
-.hero{position:relative;background:var(--band);color:#fff;overflow:hidden}
-.hero .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);min-height:420px}
-.hero .left{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:40px 24px;z-index:1}
-.hero .left img{width:min(330px,80%);height:auto}
-.tag{font:700 44px "Source Sans 3",sans-serif;color:var(--sky);margin-top:6px;letter-spacing:-.01em}
-.hero .stripe{position:absolute;top:0;bottom:0;left:30%;width:70%;background:var(--sky);transform:skewX(-9deg);transform-origin:top}
-.hero .right{position:relative;z-index:1;background:linear-gradient(135deg,#123a5c,#0b2a45);margin-left:24px;clip-path:polygon(9% 0,100% 0,100% 100%,0 100%);padding:48px 56px 48px 15%;display:flex;flex-direction:column;justify-content:center}
-.kicker{font:700 14px "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.12em;color:#9fdcf5}
-.bigpct{font:700 112px/1 "Roboto Condensed",sans-serif;color:#fff;margin-top:6px}
-.bigpct small{font-size:22px;font-weight:400;color:#d6e6f2;display:block;margin-top:6px}
-.meter{height:12px;background:#ffffff2e;border-radius:6px;overflow:hidden;margin:22px 0 18px}
-.meter i{display:block;height:100%;background:var(--sky)}
-.countrow{display:flex;gap:28px;flex-wrap:wrap;font-size:15px;color:#d6e6f2}
-.countrow b{display:block;font:700 30px "Roboto Condensed",sans-serif;color:#fff}
-/* Title */
-.title{text-align:center;padding:56px 24px 0}
-.title h1{font-size:clamp(34px,5vw,54px);color:#2b3954}
-.rule{height:6px;background:#8a8f96;border-radius:3px;max-width:1140px;margin:18px auto 0}
-/* Dark band */
-.band{background:var(--band);color:#fff;padding:80px 0;text-align:center;margin-top:36px}
-.band h2{font-size:clamp(28px,3.4vw,38px)}
-.band p.lead{max-width:640px;margin:16px auto 0;color:#e3ecf4}
-.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px;margin:48px auto 0;max-width:960px;text-align:left}
-.cat b{font:700 19px "Roboto Condensed",sans-serif;display:flex;justify-content:space-between}
-.cat b span{color:var(--sky)}
-.cat small{color:#c7d6e3;font-size:14px}
-.cat .meter{height:8px;margin:10px 0 6px}
-.band h3{font-size:24px;margin-top:56px}
-.phases{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:18px}
-.phases span{border:1px solid #ffffff55;border-radius:20px;padding:6px 16px;font-size:15px}
-.phases span b{color:var(--sky);margin-left:6px}
-.band .btn{margin-top:44px;border-radius:3px;text-transform:uppercase}
-/* Cards */
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding:48px 0 64px}
-.card{border:1px solid var(--line);display:flex;flex-direction:column;background:#fff;box-shadow:0 1px 3px #0001}
-.card .art{height:170px;display:grid;place-items:center;background:linear-gradient(135deg,#00a0df,#0f2439)}
-.card .art svg{width:64px;height:64px;color:#fff}
-.card h3{background:var(--band);color:#fff;text-transform:uppercase;font-size:21px;padding:12px 16px}
-.card p{margin:0;padding:18px 18px 8px;text-align:center;font-size:15px;color:var(--muted);flex:1}
-.card .act{text-align:right;padding:8px 16px 18px}
-/* Partners */
-.partners{background:#f3f5f8;padding:64px 0}
-.partners h2{font-size:36px;color:#2b3954;text-align:center}
-.partners .sub{text-align:center;color:var(--muted);margin:8px 0 36px}
-.pgroup{margin-top:36px}
-.pgroup h3{font-size:22px;color:#2b3954;border-bottom:3px solid var(--sky);display:inline-block;padding-bottom:4px;margin-bottom:16px}
-.plist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.p{background:#fff;border:1px solid var(--line);border-left:4px solid var(--navy);padding:12px 14px}
-.p div{display:flex;justify-content:space-between;gap:10px;font-weight:600;font-size:15px}
-.p div span{color:#0a6fa3;font:700 16px "Roboto Condensed",sans-serif}
-.p .meter{height:6px;margin:8px 0 0;background:#e3e8ef}
-/* Contacts */
-.contacts{padding:64px 0;text-align:center}
-.contacts h2{font-size:36px;color:#2b3954}
-.people{display:grid;grid-template-columns:repeat(2,minmax(0,320px));gap:24px;justify-content:center;margin-top:28px}
-.person{border:1px solid var(--line);padding:22px;text-align:left;border-top:5px solid var(--sky)}
-.person b{font:700 21px "Roboto Condensed",sans-serif;display:block}
-.person small{color:var(--muted);display:block;margin-bottom:8px}
-.person a{color:#0a6fa3;font-weight:600}
-/* Footer */
-footer{background:var(--foot);color:#fff;padding:56px 0 40px;font-size:14px}
-footer h2{font-size:26px;text-transform:uppercase}
-.fcols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 160px;gap:24px;margin-top:22px}
-.fcols h4{font:700 13px "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid #ffffff55;padding-bottom:6px;margin-bottom:12px;display:inline-block}
-.fcols p{margin:0 0 6px}
-.fbtns{display:flex;flex-direction:column;gap:10px}
-.fbtns .btn{text-align:center;border-radius:2px;padding:9px}
-.bottom{background:var(--foot2);color:#fff;font-size:13px;padding:20px 0}
-.bottom .wrap{display:flex;gap:40px;align-items:center;flex-wrap:wrap}
-.bottom nav{display:flex;gap:16px;flex-wrap:wrap}
-.note{font-size:12px;color:#c7d6e3;text-align:center;margin-top:24px}
-@media(max-width:860px){.hero .grid{grid-template-columns:1fr}.hero .stripe{display:none}.hero .right{margin:0;clip-path:none;padding:36px 24px}.cats,.cards,.plist,.fcols{grid-template-columns:1fr 1fr}}
-@media(max-width:560px){.cats,.cards,.plist,.fcols,.people{grid-template-columns:1fr}.navbar nav{flex-wrap:wrap}}
-</style>
+<link rel="stylesheet" href="styles.css?v=1">
+<link rel="stylesheet" href="usu.css?v=1">
 </head>
 <body>
-<div class="mock">MOCKUP — USU-style design for the Partner Portal · progress numbers are sample data</div>
-
-<div class="util"><div class="wrap"><span>☰ Quick links</span><span>MyUSU</span><span>Search</span></div></div>
-<header class="masthead"><div class="wrap">
-  <div class="wordmark">UtahState<span>University</span></div>
-  <div class="site"><b>A Day of Giving</b><small>Partner Portal · University Advancement</small></div>
-</div></header>
-<div class="navbar"><div class="wrap">
-  <nav><a href="#" aria-current="page">Home</a><a href="#">Checklist</a><a href="#">Partners</a><a href="#">Activity</a><a href="#">Manage</a></nav>
-  <a class="btn" href="#">Sign in</a>
-</div></div>
-
-<section class="hero"><div class="grid">
-  <div class="left">
-    <img src="aday-white.png" width="950" height="656" alt="A Day of Giving logo">
-    <div class="tag">#24hrs2give</div>
-  </div>
-  <div class="right">
-    <div class="kicker">Campus-wide readiness</div>
-    <div class="bigpct">62%<small>of all partner tasks complete</small></div>
-    <div class="meter"><i style="width:62%"></i></div>
-    <div class="countrow">
-      <div><b>38</b>campus partners</div>
-      <div><b>12</b>tasks each</div>
-      <div><b>9</b>partners finished</div>
-    </div>
-  </div>
-</div></section>
-
-<div class="title"><h1>Getting Ready for A Day of Giving 2027</h1><div class="rule"></div></div>
-
-<section class="band"><div class="wrap">
-  <h2>Every partner, every task, one place.</h2>
-  <p class="lead">Colleges, statewide campuses, student success programs and community groups track their preparation here. Anyone can see progress; assigned admins check off their own partner's list.</p>
-  <div class="cats">
-    <div class="cat"><b>Colleges <span>71%</span></b><div class="meter"><i style="width:71%"></i></div><small>7 partners</small></div>
-    <div class="cat"><b>Statewide campuses <span>58%</span></b><div class="meter"><i style="width:58%"></i></div><small>9 partners</small></div>
-    <div class="cat"><b>Student success <span>64%</span></b><div class="meter"><i style="width:64%"></i></div><small>13 partners</small></div>
-    <div class="cat"><b>Community groups <span>53%</span></b><div class="meter"><i style="width:53%"></i></div><small>9 partners</small></div>
-  </div>
-  <h3>Where everyone is in the timeline</h3>
-  <div class="phases"><span>Planning<b>88%</b></span><span>Story &amp; content<b>70%</b></span><span>Promotion<b>51%</b></span><span>Day of giving<b>34%</b></span><span>Follow-up<b>10%</b></span></div>
-  <a class="btn" href="#">See your checklist</a>
-</div></section>
-
-<div class="wrap"><div class="cards">
-  <div class="card"><div class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
-    <h3>Your checklist</h3><p>Sign in with your USU email to check off your partner's 12 tasks, from naming a lead to post-event thank-yous.</p><div class="act"><a class="btn dark" href="#">Open checklist</a></div></div>
-  <div class="card"><div class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg></div>
-    <h3>Submit photos</h3><p>Every partner has its own Box folder for high-resolution photos and video for your giving page and social posts.</p><div class="act"><a class="btn dark" href="#">Upload to Box</a></div></div>
-  <div class="card"><div class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></div>
-    <h3>Need help?</h3><p>Questions about funds, matches, or the timeline? The Annual Giving team is here to help you get ready.</p><div class="act"><a class="btn dark" href="#contacts">Contact us</a></div></div>
-</div></div>
-
-<section class="partners"><div class="wrap">
-  <h2>Partner Progress</h2><p class="sub">Click any partner to see its full checklist.</p>
-  <div class="pgroup"><h3>Colleges</h3><div class="plist">
-    <div class="p"><div>College of Arts &amp; Sciences<span>83%</span></div><div class="meter"><i style="width:83%"></i></div></div>
-    <div class="p"><div>Jon M. Huntsman School of Business<span>75%</span></div><div class="meter"><i style="width:75%"></i></div></div>
-    <div class="p"><div>College of Engineering<span>67%</span></div><div class="meter"><i style="width:67%"></i></div></div>
-    <div class="p"><div>Emma Eccles Jones College of Education, Health, and Human Sciences<span>67%</span></div><div class="meter"><i style="width:67%"></i></div></div>
-    <div class="p"><div>S.J. &amp; Jessie E. Quinney College of Agriculture &amp; Natural Resources<span>58%</span></div><div class="meter"><i style="width:58%"></i></div></div>
-    <div class="p"><div>College of Veterinary Medicine<span>50%</span></div><div class="meter"><i style="width:50%"></i></div></div>
+<header>
+  <button class="skip" data-act="skip">Skip to content</button>
+  <div class="masthead"><div class="uwrap">
+    <a class="wordmark" href="https://www.usu.edu/">UtahState<span>University</span></a>
+    <a class="site" href="#home"><b>A Day of Giving</b><small>Partner Portal · University Advancement</small></a>
   </div></div>
-  <div class="pgroup"><h3>Statewide campuses</h3><div class="plist">
-    <div class="p"><div>USU Eastern<span>75%</span></div><div class="meter"><i style="width:75%"></i></div></div>
-    <div class="p"><div>USU Salt Lake/Orem<span>67%</span></div><div class="meter"><i style="width:67%"></i></div></div>
-    <div class="p"><div>USU Uintah Basin<span>50%</span></div><div class="meter"><i style="width:50%"></i></div></div>
+  <div class="navbar"><div class="uwrap">
+    <nav id="nav" aria-label="Main"><a href="#home">Home</a></nav>
+    <div class="signin"><span class="who" id="who"></span><span id="authBtns"></span></div>
   </div></div>
-  <p class="sub" style="margin-top:28px">…Student success and Community groups follow the same layout.</p>
-</div></section>
-
-<section class="contacts" id="contacts"><div class="wrap">
-  <h2>Questions? Contact Annual Giving</h2>
-  <div class="people">
-    <div class="person"><b>Alana Haupert</b><small>Associate Director of Annual Giving</small><a href="mailto:alana.haupert@usu.edu">alana.haupert@usu.edu</a></div>
-    <div class="person"><b>Jonathan Young</b><small>Director of Annual Giving</small><a href="mailto:jonathan.young@usu.edu">jonathan.young@usu.edu</a></div>
-  </div>
-</div></section>
-
-<footer><div class="wrap">
+  <div class="band wrap" id="hero"><p style="color:#fff">Loading campus progress…</p></div>
+</header>
+<main><div class="band wrap" id="main" tabindex="-1" style="outline:none"><p class="empty">Loading…</p></div></main>
+<footer class="ufoot"><div class="uwrap">
   <h2>University Advancement</h2>
   <div class="fcols">
-    <div><h4>Portal</h4><p>Home</p><p>Checklist</p><p>Partners</p></div>
-    <div><h4>Partners</h4><p>Colleges</p><p>Statewide campuses</p><p>Student success</p><p>Community groups</p></div>
-    <div><h4>Resources</h4><p>Box photo uploads</p><p>A Day of Giving site</p><p>FAQ</p></div>
-    <div><h4>Contact</h4><p>Annual Giving</p><p>advancement@usu.edu</p></div>
-    <div class="fbtns"><a class="btn" href="#">Sign in</a><a class="btn" href="#">Give</a><a class="btn" href="#">Contact</a></div>
+    <div><h3>Portal</h3><p><a href="#home">Home</a></p><p><a href="#checklist">Partner pages</a></p><p><a href="#contact">Contact the team</a></p></div>
+    <div><h3>A Day of Giving</h3><p><a href="https://www.usu.edu/adayofgiving/">A Day of Giving site</a></p><p><a href="https://giving.usu.edu/schools/UtahStateUniversity/a-day-of-giving-2026">Giving page</a></p></div>
+    <div><h3>Partners</h3><p>Colleges</p><p>Statewide campuses</p><p>Student success</p><p>Community groups</p></div>
+    <div class="fbtns"><button class="btn" data-act="signin" id="footSignin">Sign in</button><a class="btn" href="https://giving.usu.edu/schools/UtahStateUniversity/a-day-of-giving-2026">Give</a><a class="btn" href="#contact">Contact</a></div>
   </div>
 </div></footer>
-<div class="bottom"><div class="wrap"><div class="wordmark">UtahState<span>University</span></div><nav><span>Accessibility</span><span>Privacy</span><span>Non-Discrimination</span><span>Contact</span></nav></div></div>
+<div class="ubottom"><div class="uwrap"><a class="wordmark" href="https://www.usu.edu/">UtahState<span>University</span></a><span>© Utah State University</span></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="padding:20px">This portal needs JavaScript turned on.</p></noscript>
+<script type="module" src="app.js?v=1"></script>
 </body>
 </html>

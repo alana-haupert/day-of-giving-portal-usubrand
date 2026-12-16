@@ -267,3 +267,9 @@ header .signin{flex:none;flex-wrap:nowrap;width:auto}
 button.link{text-align:left}
 .danger-zone{border-left:4px solid var(--danger)}
 .rchk{display:flex!important;flex-direction:row!important;gap:10px;align-items:center;font-weight:400;margin:8px 0}.rchk input{width:22px;height:22px;min-height:0;flex:none;margin:0}
+/* Manage: compact partner rows */
+.mp.open{background:var(--blue-light);padding-inline:14px}
+.mpbody{margin-top:10px}.mpbody h4{margin:14px 0 6px;font-size:16px}
+.mpg[hidden],.mp[hidden]{display:none!important}
+.hero.slim{padding-block:28px}.hero.slim h1{margin:0 0 6px}
+#hero:has(.hero.slim){padding-top:26px;padding-bottom:26px}.hero.slim{padding:0;min-height:0}.hero.slim h1{font-size:36px}

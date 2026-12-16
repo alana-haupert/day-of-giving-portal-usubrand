@@ -579,6 +579,15 @@ async function moveTask(tid, dir) {
 // ---------- task forms: text boxes saved in the portal, exported as a Word document for Box ----------
 const DOCX = 'https://cdn.jsdelivr.net/npm/docx@9.5.1/+esm';
 const FORMS = {
+  t13: {
+    name: 'Admin request', request: true,
+    intro: "Need someone else to help with your checklist? Tell us who, and the Day of Giving team will add them as an admin and send them a temporary password.",
+    fields: [
+      { k: 'name', label: 'Their name', req: true },
+      { k: 'email', label: 'Their USU email', req: true, ph: 'name@usu.edu' },
+      { k: 'role', label: 'Their role or title' },
+      { k: 'notes', label: 'Anything else we should know', area: true }]
+  },
   t02: {
     name: 'Funds to promote',
     intro: "List the one to three funds you'll promote. Include each fund's exact name and number so we can build your giving page.",
@@ -618,17 +627,31 @@ function taskForm(p, t) {
     if (f.opts) return `<label>${lab}<select name="${esc(n)}" data-draft><option value="">Choose one</option>${f.opts.map(o => `<option${fval(p.id, t.id, f.k) === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
     return f.area ? `<label class="full">${lab}<textarea name="${esc(n)}" data-draft maxlength="1000" rows="2"${f.ph ? ` placeholder="${esc(f.ph)}"` : ''}>${v}</textarea></label>`
       : `<label>${lab}<input name="${esc(n)}" data-draft maxlength="200" value="${v}"${f.ph ? ` placeholder="${esc(f.ph)}"` : ''}></label>`; };
-  return `<div class="tform"><button type="button" class="tftoggle" data-act="formToggle" data-t="${esc(t.id)}" aria-expanded="${open}">${open ? 'Hide' : 'Fill in'} ${esc(F.name.toLowerCase())}${saved.savedAt ? ` <span class="small">· saved ${esc(when(saved.savedAt))}</span>` : ''}</button>
+  return `<div class="tform"><button type="button" class="tftoggle" data-act="formToggle" data-t="${esc(t.id)}" aria-expanded="${open}">${F.request ? (open ? 'Hide the request form' : 'Request another admin') : (open ? 'Hide ' : 'Fill in ') + esc(F.name.toLowerCase())}${saved.savedAt ? ` <span class="small">· ${F.request ? 'last request sent' : 'saved'} ${esc(when(saved.savedAt))}</span>` : ''}</button>
   ${open ? `<form class="form tfform" data-t="${esc(t.id)}"><p class="full small" style="margin:0">${esc(F.intro)}</p>${F.fields.map(field).join('')}
-  <div class="full row"><button class="pri">Save answers</button><button type="button" data-act="formDocx" data-t="${esc(t.id)}">Download as Word document</button>${box ? `<a class="upl" href="${esc(box)}" target="_blank" rel="noopener">Open our Box folder ↗</a>` : ''}</div>
-  <p class="full small" style="margin:0">Save keeps your answers in the portal. To send them to the Day of Giving team, download the Word document and drag it into your Box folder.</p></form>` : ''}</div>`;
+  ${F.request ? `<div class="full row"><button class="pri">Send request</button></div><p class="full small" style="margin:0">This goes to the Day of Giving team, who will set them up and send them sign-in instructions.</p></form>` : ''}${F.request ? '' : `<div class="full row"><button class="pri">Save answers</button><button type="button" data-act="formDocx" data-t="${esc(t.id)}">Download as Word document</button>${box ? `<a class="upl" href="${esc(box)}" target="_blank" rel="noopener">Open our Box folder ↗</a>` : ''}</div>
+  <p class="full small" style="margin:0">Save keeps your answers in the portal. To send them to the Day of Giving team, download the Word document and drag it into your Box folder.</p></form>`}` : ''}</div>`;
 }
 async function saveForm(pid, tid) {
   const F = FORMS[tid], o = {}; for (const f of F.fields) o[f.k] = String(fval(pid, tid, f.k)).trim();
   const miss = F.fields.find(f => f.req && !o[f.k]); if (miss) { toast('Please fill in ' + miss.label); return false; }
+  if (F.request) return sendAdminRequest(pid, tid, o);
   const ok = await run(() => setDoc(doc(db, 'notes', pid), { forms: { [tid]: { ...o, savedAt: Date.now(), savedBy: S.email } } }, { merge: true }), 'Answers saved');
   if (ok) for (const f of F.fields) delete S.draft[fkey(pid, tid, f.k)];
   return ok;
+}
+// An admin asks for another admin: saved on their checklist and sent to the Requests tab (with the email alert).
+async function sendAdminRequest(pid, tid, o) {
+  if (!okEmail(o.email)) { toast('Please enter a valid email address'); return false; }
+  const p = S.partners.find(x => x.id === pid) || {}, F = FORMS[tid];
+  const d = { name: S.email.slice(0, 100), email: S.email, partner: String(p.name || '').slice(0, 120), topic: 'Admin access or sign-in',
+    message: (`Please add ${o.name} (${o.email.toLowerCase()})${o.role ? ', ' + o.role + ',' : ''} as an admin for ${p.name}.` + (o.notes ? '\n\n' + o.notes : '')).slice(0, 2000) };
+  const ok = await run(() => addDoc(collection(db, 'requests'), { ...d, at: serverTimestamp(), status: 'new' }), 'Request sent to the Day of Giving team');
+  if (!ok) return false;
+  alertNewRequest(d);
+  try { await setDoc(doc(db, 'notes', pid), { forms: { [tid]: { ...o, savedAt: Date.now(), savedBy: S.email } } }, { merge: true }); } catch (e) { console.error(e); } // keeps a copy on their checklist
+  for (const f of F.fields) delete S.draft[fkey(pid, tid, f.k)];
+  return true;
 }
 async function downloadDocx(pid, tid) {
   const F = FORMS[tid], p = S.partners.find(x => x.id === pid) || {};

@@ -340,11 +340,23 @@ function kitHtml() {
 }
 function renderOverview() {
   if (!S.partners.length) { $('#main').innerHTML = '<div class="empty"><h2>No partners yet</h2><a href="#manage">Add partners under Manage</a></div>'; return; }
-  $('#main').innerHTML = catGroups(S.partners).map(g => {
+  const behind = S.partners.filter(p => stats(p.id).late && (S.admins[p.id] || []).length), noAdmin = S.partners.filter(p => stats(p.id).late && !(S.admins[p.id] || []).length);
+  const top = S.sup ? `<section class="card row" style="justify-content:space-between"><div><h2 style="margin:0">Reminders</h2><p class="small" style="margin:4px 0 0">${behind.length ? `${behind.length} partner${behind.length === 1 ? ' has' : 's have'} tasks past their deadline.` : 'No partners with admins are behind right now.'}${noAdmin.length ? ` ${noAdmin.length} more ${noAdmin.length === 1 ? 'is' : 'are'} behind but ${noAdmin.length === 1 ? 'has' : 'have'} no admin yet.` : ''} <b>Remind</b> opens an email in Outlook for you to send.</p></div>${behind.length ? '<button class="pri" data-act="remindAll">Remind everyone who is behind</button>' : ''}</section>` : '';
+  $('#main').innerHTML = top + catGroups(S.partners).map(g => {
     const rows = g.ps.map(p => ({ p, s: stats(p.id) })).sort((a, b) => b.s.pct - a.s.pct || byName(a.p, b.p));
-    return `<section class="card scroll"><h2 class="gh">${esc(g.c)}<span>${g.ps.length} partner${g.ps.length === 1 ? '' : 's'} · ${sum(g.ps)}% complete</span></h2><table class="stack"><thead><tr><th>Partner</th><th>Progress</th><th style="text-align:right">Done</th><th style="text-align:right">Past due</th>${S.sup ? '<th>Admins</th>' : ''}<th>Last check-off</th></tr></thead><tbody>${rows.map(({ p, s }) => `<tr><td><button class="link" data-act="open" data-p="${esc(p.id)}">${esc(p.name)}</button> ${lateBadge(s.late)}<div class="small">${esc(p.contact || '')}</div></td><td><div class="mini"><i style="width:${s.pct}%"></i></div></td><td class="n">${s.pct}% · ${s.done}/${s.total}</td><td class="n" style="${s.late ? 'color:var(--red);font-weight:600' : ''}">${s.late}</td>${S.sup ? `<td>${(S.admins[p.id] || []).length}</td>` : ''}<td>${s.last ? esc(when(s.last)) : '—'}</td></tr>`).join('')}</tbody></table></section>`;
+    return `<section class="card scroll"><h2 class="gh">${esc(g.c)}<span>${g.ps.length} partner${g.ps.length === 1 ? '' : 's'} · ${sum(g.ps)}% complete</span></h2><table class="stack"><thead><tr><th>Partner</th><th>Progress</th><th style="text-align:right">Done</th><th style="text-align:right">Past due</th>${S.sup ? '<th>Admins</th>' : ''}<th>Last check-off</th>${S.sup ? '<th>Reminder</th>' : ''}</tr></thead><tbody>${rows.map(({ p, s }) => `<tr><td><button class="link" data-act="open" data-p="${esc(p.id)}">${esc(p.name)}</button> ${lateBadge(s.late)}<div class="small">${esc(p.contact || '')}</div></td><td><div class="mini"><i style="width:${s.pct}%"></i></div></td><td class="n">${s.pct}% · ${s.done}/${s.total}</td><td class="n" style="${s.late ? 'color:var(--red);font-weight:600' : ''}">${s.late}</td>${S.sup ? `<td>${(S.admins[p.id] || []).length}</td>` : ''}<td>${s.last ? esc(when(s.last)) : '—'}</td>${S.sup ? `<td data-l="Reminder">${s.late ? ((S.admins[p.id] || []).length ? `<button class="cp" data-act="remind" data-p="${esc(p.id)}">Remind</button>` : '<span class="small">No admin</span>') : ''}${p.remindedAt ? `<div class="small">Reminded ${esc(when(p.remindedAt))}</div>` : ''}</td>` : ''}</tr>`).join('')}</tbody></table></section>`;
   }).join('');
 }
+// Reminder emails for partners with tasks past their deadline (opens the supervisor's email app)
+const lateTasks = pid => sorted().filter(t => !rec(pid, t.id).done && daysTo(t.due) < 0);
+const mailto = (to, subject, body, bcc) => `mailto:${to || ''}?${bcc ? 'bcc=' + encodeURIComponent(bcc) + '&' : ''}subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+const signoff = () => { const cs = (S.contacts || []).filter(c => c && c.name); return (cs.length ? 'Need help or more time? Reply to this email or contact ' + cs.map(c => c.name + (okEmail(c.email) ? ' (' + c.email + ')' : '')).join(' or ') + '.' : 'Need help or more time? Just reply to this email.') + '\n\nThank you,\nThe Day of Giving team'; };
+function remindMail(p) {
+  const ts = lateTasks(p.id);
+  return mailto((S.admins[p.id] || []).join(','), `Reminder: ${ts.length} A Day of Giving task${ts.length === 1 ? '' : 's'} past due for ${p.name}`,
+    `Hi,\n\nThis is a friendly reminder that ${p.name} has ${ts.length} task${ts.length === 1 ? '' : 's'} on the A Day of Giving Partner Portal past ${ts.length === 1 ? 'its' : 'their'} deadline:\n\n${ts.map(t => '- ' + t.title + ' (due ' + fmt(t.due) + ')').join('\n')}\n\nPlease sign in and check them off as you finish them:\n${PORTAL}#checklist\n\n${signoff()}`);
+}
+async function markReminded(ids) { const b = writeBatch(db), at = Date.now(); ids.forEach(id => b.update(doc(db, 'partners', id), { remindedAt: at })); try { await b.commit(); } catch (e) { console.error(e); } }
 function renderActivity() {
   const who = {}; for (const p of S.partners) for (const e of (S.admins[p.id] || [])) (who[e] = who[e] || []).push(p);
   const actBy = {}; for (const a of Object.values(S.act)) if (a && a.email) actBy[a.email] = a;
@@ -504,7 +516,7 @@ const GUIDE_SUP = `<h2>Supervisor guide</h2><p class="small">How to run the port
 <h3>Follow up with partners</h3><ul>
 <li><b>All partners</b> shows each partner's percent done and overdue tasks.</li>
 <li><b>Activity</b> shows which admins haven't visited in 14+ days or never signed in. Reach out to them first.</li>
-<li><b>Responses</b> shows the funds, goals and matches partners entered.</li></ul>
+<li>On <b>All partners</b>, click <b>Remind</b> next to a partner with past-due tasks to open an email to their admins listing what is overdue, or <b>Remind everyone who is behind</b> for one email to all of them.</li><li><b>Responses</b> shows the funds, goals and matches partners entered.</li></ul>
 <h3>Contact requests</h3><p>You get an email when someone sends the contact form (set the address under <b>Manage → Settings</b>). Open <b>Requests</b>, click <b>Reply by email</b>, then <b>Mark handled</b>.</p>
 <h3>Back up once a month</h3><p>Open <b>Responses</b>, click <b>Download Excel</b>, then drag the file into the Box folder "Day of Giving Portal - Excel Backups".</p>
 <h3>Each new year</h3><ol><li>Update the event date under <b>Manage → Settings</b>.</li><li>Review the tasks and due dates.</li><li>Use <b>Manage → Restart</b> to clear last year's check-offs, notes, answers and posts. It asks for your password and downloads an Excel backup first.</li><li>Check the Social toolkit graphics still load (they come from usu.edu/adayofgiving).</li></ol>
@@ -742,6 +754,11 @@ document.addEventListener('click', async ev => {
   else if (a === 'dateEdit') { S.editDate = v; render(); document.querySelector('#fDate [name=title]')?.focus(); }
   else if (a === 'dateCancel') { S.editDate = null; render(); }
   else if (a === 'dateDel') { if (S.confirm !== 'd' + v) { S.confirm = 'd' + v; render(); return; } S.confirm = null; await run(() => setDoc(doc(db, 'config', 'dates'), { list: S.dates.filter(x => x.id !== v) }), 'Date deleted'); }
+  else if (a === 'remind') { const p = S.partners.find(x => x.id === pid); if (p) { location.href = remindMail(p); await markReminded([p.id]); } }
+  else if (a === 'remindAll') { const ps = S.partners.filter(p => stats(p.id).late && (S.admins[p.id] || []).length); if (!ps.length) return;
+    const bcc = [...new Set(ps.flatMap(p => S.admins[p.id]))].join(',');
+    location.href = mailto(S.email, 'Reminder: A Day of Giving tasks past due', `Hi,\n\nThis is a friendly reminder that your area has tasks on the A Day of Giving Partner Portal that are past their deadline. Please sign in, open "My checklist" and check off what's done:\n${PORTAL}#checklist\n\nTasks marked "Past due" in red are the ones to catch up on first.\n\n${signoff()}`, bcc);
+    await markReminded(ps.map(p => p.id)); }
   else if (a === 'socTab') { S.socTab = v; render(); }
   else if (a === 'calMove') { const [y, m] = (S.calMonthShown || ymd(new Date()).slice(0, 7)).split('-').map(Number), d = new Date(y, m - 1 + Number(v), 1); S.calMonth = ymd(d).slice(0, 7); render(); }
   else if (a === 'calJump') { const ev = pd(S.cfg.date); S.calMonth = v === 'today' || !ev ? ymd(new Date()).slice(0, 7) : v === 'event' ? ymd(ev).slice(0, 7) : ymd(new Date(ev.getFullYear(), ev.getMonth(), ev.getDate() - 60)).slice(0, 7); render(); }

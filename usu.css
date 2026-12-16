@@ -235,3 +235,5 @@ header select optgroup{background:var(--aggie);color:var(--white);font-style:nor
 @media(max-width:700px){.chip,.more,.evtag{display:none}.cnt{display:grid;place-items:center;margin-top:auto;align-self:center;background:var(--aggie);color:var(--white);font:700 12px Roboto,Arial,sans-serif;min-width:22px;height:22px;border-radius:11px}.cday{min-height:58px;padding:3px}.calgrid{gap:2px}.socials,.kitgrid,.kitgrid.logos{grid-template-columns:repeat(2,minmax(0,1fr))}.kitgrid.story,.kitgrid.wide{grid-template-columns:minmax(0,1fr)}.calbar h2{min-width:0}}
 .post.c0{border-left-color:var(--aggie)}.post.c1{border-left-color:var(--ag)}.post.c2{border-left-color:var(--bright)}.post.c3{border-left-color:var(--gray-dark)}
 .kitgrid.logos figure{background:var(--gray-lighter)}.kitgrid.logos figure:last-child{background:var(--blue-dark)}
+.wordmark{padding:4px 0}
+@media(max-width:600px){.kitsec .btn{white-space:normal;text-align:center}}

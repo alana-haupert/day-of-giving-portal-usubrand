@@ -2,7 +2,7 @@
 // Access is enforced by firestore.rules; this file only decides what to show.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, onAuthStateChanged, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, getDoc, getDocs, query, where, writeBatch, arrayUnion, arrayRemove } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, getDoc, getDocs, query, where, writeBatch, arrayUnion, arrayRemove, addDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
 
 const FOUNDERS = ['alana.haupert@usu.edu', 'jonathan.young@usu.edu'];
@@ -24,7 +24,7 @@ const ago = t => { if (!t) return ''; const d = Math.floor((today() - new Date(n
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 4000); };
 
 const S = { tasks: [], partners: [], prog: {}, notes: {}, admins: {}, act: {}, cfg: {}, contacts: [], roles: { supervisors: [] },
-  email: null, uid: null, sup: false, myPids: [], pid: null, filter: 'all', view: 'home', loaded: new Set(),
+  email: null, uid: null, sup: false, myPids: [], pid: null, filter: 'all', view: 'home', loaded: new Set(), reqs: [], draft: {}, reqSent: false,
   editTask: null, invite: null, confirm: null, openNote: null, linkSent: null, needEmail: false, scope: '', logged: false };
 
 // ---------- setup ----------
@@ -58,10 +58,11 @@ const supList = () => [...new Set([...FOUNDERS, ...((S.roles.supervisors) || [])
 
 // ---------- render ----------
 function render() {
-  const views = S.sup ? ['home', 'checklist', 'overview', 'activity', 'manage'] : ['home', 'checklist'];
+  const views = S.sup ? ['home', 'checklist', 'overview', 'activity', 'requests', 'manage'] : ['home', 'checklist'];
   if (S.view === 'signin' && S.email) S.view = 'home';
   if (S.view !== 'signin' && !views.includes(S.view)) S.view = 'home';
-  const labels = { home: 'Home', checklist: S.myPids.length && !S.sup ? 'My checklist' : 'Partner pages', overview: 'All partners', activity: 'Activity', manage: 'Manage' };
+  const newReqs = S.reqs.filter(r => r.status === 'new').length;
+  const labels = { requests: 'Requests' + (newReqs ? ` (${newReqs})` : ''), home: 'Home', checklist: S.myPids.length && !S.sup ? 'My checklist' : 'Partner pages', overview: 'All partners', activity: 'Activity', manage: 'Manage' };
   $('#nav').innerHTML = views.map(v => `<a href="#${v}"${v === S.view ? ' aria-current="page"' : ''}>${labels[v]}</a>`).join('');
   $('#who').textContent = S.email ? S.email + ' · ' + roleName() : '';
   $('#authBtns').innerHTML = S.email ? '<button data-act="signout">Sign out</button>' : '<button data-act="signin">Sign in</button>';
@@ -75,7 +76,7 @@ function render() {
   const ae = document.activeElement;
   if (ae && $('#main').contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !ae.readOnly) { S.dirty = true; return; }
   S.dirty = false;
-  ({ home: renderHome, checklist: renderList, overview: renderOverview, activity: renderActivity, manage: renderManage })[S.view]();
+  ({ home: renderHome, checklist: renderList, overview: renderOverview, activity: renderActivity, manage: renderManage, requests: renderRequests })[S.view]();
 }
 function countdown() {
   const d = daysTo(S.cfg.date), name = `<span class="nw">${esc(S.cfg.name || 'A Day of Giving')}</span>`;
@@ -95,7 +96,7 @@ function renderHero() {
   }
   if (S.view !== 'checklist') {
     const pct = sum(S.partners);
-    const title = { manage: 'Manage the portal', activity: 'Admin activity', overview: 'Campus readiness', signin: 'Sign in' }[S.view] || 'USU <span class="nw">A Day of Giving:</span> Partner Portal';
+    const title = { manage: 'Manage the portal', activity: 'Admin activity', overview: 'Campus readiness', signin: 'Sign in', requests: 'Contact requests' }[S.view] || 'USU <span class="nw">A Day of Giving:</span> Partner Portal';
     const logo = S.view === 'home' ? '<img class="hlogo" src="images/aday-white.png" width="950" height="656" alt="A Day of Giving logo">' : '';
     h.innerHTML = `<div class="hero${S.view === 'home' ? ' home' : ''}"><div class="titlerow">${logo}<div><h1>${title}</h1><p>${S.partners.length} campus partner${S.partners.length === 1 ? '' : 's'} · ${S.tasks.length} task${S.tasks.length === 1 ? '' : 's'} each${S.view === 'home' ? ' · <a href="#contact" style="color:#fff">Contact the team</a>' : ''}</p></div></div><div>${countdown()}</div></div>
     <div class="overall"><div class="big">${pct}%<small>of all partner tasks complete</small></div><div class="meter"><i style="width:${pct}%"></i></div></div>
@@ -169,7 +170,33 @@ function renderHome() {
     ${feat('help', 'Need help?', 'Questions about funds, matches or the timeline? The Annual Giving team is here to help you get ready.', '<a class="btn dark" href="#contact">Contact us</a>')}
   </div></div>
   <section class="upartners"><div class="uwrap"><h2>Partner Progress</h2><p class="sub">Choose any partner to see its full checklist.</p>${groups || '<p class="sub">No campus partners yet.</p>'}</div></section>
-  <section class="ucontacts" id="contact"><div class="uwrap"><h2>Questions? Contact Annual Giving</h2><div class="people">${cs.map(c => `<div class="person"><b>${esc(c.name)}</b>${c.role ? `<small>${esc(c.role)}</small>` : ''}${okEmail(c.email) ? `<div class="row"><a href="mailto:${esc(c.email)}">${esc(c.email)}</a><button class="cp" data-act="copy" data-v="${esc(c.email)}">Copy</button></div>` : ''}${c.phone ? `<div>${esc(c.phone)}</div>` : ''}</div>`).join('') || '<p class="sub">Contact details coming soon.</p>'}</div></div></section>`;
+  <section class="ucontacts" id="contact"><div class="uwrap"><h2>Questions? Contact Annual Giving</h2><div class="people">${cs.map(c => `<div class="person"><b>${esc(c.name)}</b>${c.role ? `<small>${esc(c.role)}</small>` : ''}${okEmail(c.email) ? `<div class="row"><a href="mailto:${esc(c.email)}">${esc(c.email)}</a><button class="cp" data-act="copy" data-v="${esc(c.email)}">Copy</button></div>` : ''}${c.phone ? `<div>${esc(c.phone)}</div>` : ''}</div>`).join('') || '<p class="sub">Contact details coming soon.</p>'}</div>${requestForm()}</div></section>`;
+}
+const tms = t => t && t.toMillis ? t.toMillis() : (typeof t === 'number' ? t : 0);
+const TOPICS = ['General question', 'Checklist help', 'Photo and video uploads (Box)', 'Admin access or sign-in', 'Funds, matches or goals', 'Something else'];
+function requestForm() {
+  if (S.reqSent) return `<div class="reqform" id="reqForm" tabindex="-1" role="status"><h3>Thank you, your message was sent</h3><p>The Annual Giving team will reply by email, usually within two business days.</p><button class="btn dark" data-act="reqAgain">Send another message</button></div>`;
+  const v = k => esc(S.draft[k] ?? (k === 'email' ? S.email || '' : k === 'partner' ? ((myPartners()[0] || {}).name || '') : ''));
+  const sel = (k, cur) => cur === (S.draft[k] ?? (k === 'partner' ? ((myPartners()[0] || {}).name || '') : '')) ? ' selected' : '';
+  return `<form class="reqform" id="fRequest" novalidate><h3>Send us a message</h3><p>Ask a question or request help. Fields marked * are required.</p>
+  <div class="form">
+    <label>Your name *<input name="name" data-draft maxlength="100" required autocomplete="name" value="${v('name')}"></label>
+    <label>Email *<input name="email" data-draft type="email" maxlength="120" required autocomplete="email" value="${v('email')}"></label>
+    <label>Your area or partner<select name="partner" data-draft><option value="">Choose one (optional)</option>${catGroups(S.partners).map(g => `<optgroup label="${esc(g.c)}">${g.ps.map(p => `<option${sel('partner', p.name)}>${esc(p.name)}</option>`).join('')}</optgroup>`).join('')}<option${sel('partner', 'Not listed')}>Not listed</option></select></label>
+    <label>Topic<select name="topic" data-draft>${TOPICS.map(t => `<option${sel('topic', t) || (!S.draft.topic && t === TOPICS[0] ? ' selected' : '')}>${t}</option>`).join('')}</select></label>
+    <label class="full">Message *<textarea name="message" data-draft maxlength="2000" required rows="5">${v('message')}</textarea></label>
+    <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+    <div class="full"><button class="btn">Send message</button></div>
+  </div></form>`;
+}
+function renderRequests() {
+  const rs = S.reqs, n = rs.filter(r => r.status === 'new').length;
+  const dt = t => { const m = tms(t); return m ? new Date(m).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Just now'; };
+  $('#main').innerHTML = `<section class="card"><h2 class="gh">Contact requests<span>${n} new · ${rs.length} total</span></h2><p class="small">Messages sent from the contact form on the home page. Only supervisors can see them. Reply by email, then mark the request handled.</p></section>
+  ${rs.map(r => { const mail = `mailto:${r.email}?subject=${encodeURIComponent('Re: ' + (r.topic || 'Your A Day of Giving question'))}&body=${encodeURIComponent('Hi ' + r.name + ',\n\n\n\n---\nYou wrote:\n' + r.message)}`;
+    return `<section class="card req${r.status === 'new' ? ' new' : ''}"><div class="row" style="justify-content:space-between;align-items:start"><div><h3>${esc(r.topic || 'Message')}${r.status === 'new' ? ' <span class="badge">New</span>' : ''}</h3><div class="small">${esc(r.name)} · <a href="mailto:${esc(r.email)}">${esc(r.email)}</a>${r.partner ? ' · ' + esc(r.partner) : ''} · ${esc(dt(r.at))}</div></div>
+    <div class="row">${okEmail(r.email) ? `<a class="upl" href="${esc(mail)}">Reply by email</a>` : ''}<button data-act="reqDone" data-v="${esc(r.id)}">${r.status === 'new' ? 'Mark handled' : 'Mark new'}</button><button class="dang" data-act="reqDel" data-v="${esc(r.id)}">${S.confirm === 'r' + r.id ? 'Confirm delete' : 'Delete'}</button></div></div>
+    <p class="reqmsg">${esc(r.message)}</p></section>`; }).join('') || '<p class="empty">No requests yet.</p>'}`;
 }
 function renderOverview() {
   if (!S.partners.length) { $('#main').innerHTML = '<div class="empty"><h2>No partners yet</h2><a href="#manage">Add partners under Manage</a></div>'; return; }
@@ -271,7 +298,7 @@ const nid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(
 // ---------- events ----------
 document.addEventListener('click', async ev => {
   const b = ev.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, t = b.dataset.t, pid = b.dataset.p, v = b.dataset.v;
-  if (a !== 'delTask' && a !== 'delPartner') S.confirm = null;
+  if (a !== 'delTask' && a !== 'delPartner' && a !== 'reqDel') S.confirm = null;
   if (a === 'skip') { $('#main').focus(); $('#main').scrollIntoView(); }
   else if (a === 'signin') { S.linkSent = null; location.hash = 'signin'; }
   else if (a === 'resend') { S.linkSent = null; render(); }
@@ -291,7 +318,11 @@ document.addEventListener('click', async ev => {
   else if (a === 'rmSup') await run(() => setDoc(doc(db, 'config', 'roles'), { supervisors: arrayRemove(v) }, { merge: true }), 'Supervisor removed');
   else if (a === 'copyInvite') { const { subject, body } = inviteText(S.invite); try { await navigator.clipboard.writeText('Subject: ' + subject + '\n\n' + body); toast('Invite copied'); } catch (e) { toast('Copy not available; select the message text instead'); } }
   else if (a === 'closeInvite') { S.invite = null; render(); }
+  else if (a === 'reqAgain') { S.reqSent = false; render(); }
+  else if (a === 'reqDone') { const r = S.reqs.find(x => x.id === v); if (r) await run(() => updateDoc(doc(db, 'requests', v), { status: r.status === 'new' ? 'done' : 'new' }), r.status === 'new' ? 'Marked handled' : 'Marked new'); }
+  else if (a === 'reqDel') { if (S.confirm !== 'r' + v) { S.confirm = 'r' + v; render(); return; } S.confirm = null; await run(() => deleteDoc(doc(db, 'requests', v)), 'Request deleted'); }
 });
+document.addEventListener('input', ev => { const el = ev.target; if (el.hasAttribute && el.hasAttribute('data-draft')) S.draft[el.name] = el.value; });
 document.addEventListener('focusout', async ev => {
   if (S.dirty) setTimeout(() => { if (S.dirty) render(); }, 300);
   const el = ev.target; if (el.id !== 'note-box') return;
@@ -317,6 +348,17 @@ document.addEventListener('submit', async ev => {
   if (f.classList.contains('inv')) {
     const pid = f.dataset.p, em = f.querySelector('input').value.trim().toLowerCase(); if (!okEmail(em)) { toast('Please enter a valid email address'); return; }
     if (await run(() => setDoc(doc(db, 'partnerAdmins', pid), { emails: arrayUnion(em) }, { merge: true }))) { S.invite = { pid, email: em }; f.reset(); render(); }
+    return;
+  }
+  if (f.id === 'fRequest') {
+    const g = k => (f.elements[k]?.value || '').trim();
+    if (g('website')) { S.reqSent = true; S.draft = {}; render(); return; } // bot trap
+    const d = { name: g('name'), email: g('email').toLowerCase(), partner: g('partner'), topic: g('topic'), message: g('message') };
+    if (!d.name || !d.message) { toast('Please fill in your name and message'); return; }
+    if (!okEmail(d.email)) { toast('Please enter a valid email address'); return; }
+    const btn = f.querySelector('button'); btn.disabled = true;
+    if (await run(() => addDoc(collection(db, 'requests'), { ...d, at: serverTimestamp(), status: 'new' }))) { S.reqSent = true; S.draft = {}; render(); document.getElementById('reqForm')?.focus(); }
+    else btn.disabled = false;
     return;
   }
   if (f.id === 'fSup') { const em = $('#supEmail').value.trim().toLowerCase(); if (!okEmail(em)) { toast('Please enter a valid email address'); return; } if (await run(() => setDoc(doc(db, 'config', 'roles'), { supervisors: arrayUnion(em) }, { merge: true }), 'Supervisor added')) f.reset(); }
@@ -356,6 +398,7 @@ function setupScoped() {
   if (S.sup) {
     scoped.push(onSnapshot(collection(db, 'partnerAdmins'), s => { const o = {}; s.docs.forEach(d => { o[d.id] = (d.data().emails || []).map(x => String(x).toLowerCase()); }); S.admins = o; render(); }, failed));
     scoped.push(onSnapshot(collection(db, 'notes'), s => { const o = {}; s.docs.forEach(d => { o[d.id] = d.data().items || {}; }); S.notes = o; render(); }, failed));
+    scoped.push(onSnapshot(collection(db, 'requests'), s => { S.reqs = docsOf(s).sort((a, b) => tms(b.at) - tms(a.at)); render(); }, failed));
     scoped.push(onSnapshot(collection(db, 'activity'), s => { const o = {}; s.docs.forEach(d => { o[d.id] = d.data(); }); S.act = o; render(); }, failed));
   } else if (S.email) {
     const noteSubs = {};

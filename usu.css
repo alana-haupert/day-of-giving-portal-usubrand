@@ -83,7 +83,7 @@ button.pri:hover,.upl:hover{background:var(--blue);filter:none}
 .darkband{background:var(--aggie);color:var(--white);padding:80px 0;text-align:center;margin-top:40px}
 .darkband h2{font-size:clamp(28px,3.4vw,38px)}
 .darkband .lead{max-width:660px;margin:18px auto 0;color:var(--gray-lighter)}
-.ucats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px;margin:52px auto 0;max-width:960px;text-align:left}
+.ucats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;margin:52px auto 0;max-width:900px;text-align:left}
 .ucat b{font:700 19px Roboto,Arial,sans-serif;display:flex;justify-content:space-between;gap:8px}
 .ucat b span{color:var(--bright)}
 .ucat small{color:var(--gray);font-size:14px}

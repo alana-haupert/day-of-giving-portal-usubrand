@@ -7,7 +7,7 @@ import { firebaseConfig } from './firebase-config.js';
 
 const FOUNDERS = ['alana.haupert@usu.edu', 'jonathan.young@usu.edu'];
 const PHASES = ['Planning', 'Story & content', 'Promotion', 'Day of giving', 'Follow-up'];
-const CATS = ['Colleges', 'Statewide campuses', 'Student success', 'Community groups'];
+const CATS = ['Colleges', 'Statewide campuses', 'Campus Wide'];
 const PORTAL = location.origin + location.pathname;
 
 const $ = s => document.querySelector(s);
@@ -160,7 +160,7 @@ function renderHome() {
   <div class="utitle"><h1>Getting Ready for ${ev}${yr}</h1><div class="rule"></div></div>
   <section class="darkband"><div class="uwrap">
     <h2>Every partner, every task, one place.</h2>
-    <p class="lead">Colleges, statewide campuses, student success programs and community groups track their preparation here. Anyone can see progress; assigned partner admins check off their own list.</p>
+    <p class="lead">Colleges, statewide campuses and campus-wide programs track their preparation here. Anyone can see progress; assigned partner admins check off their own list.</p>
     <div class="ucats">${catGroups(S.partners).map(g => { const cp = sum(g.ps); return `<div class="ucat"><b>${esc(g.c)} <span>${cp}%</span></b><div class="meter"><i style="width:${cp}%"></i></div><small>${g.ps.length} partner${g.ps.length === 1 ? '' : 's'}</small></div>`; }).join('')}</div>
     ${phase ? `<h3>Where everyone is in the timeline</h3><div class="uphases">${phase}</div>` : ''}
     ${ctaBtn}

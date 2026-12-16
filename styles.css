@@ -109,3 +109,4 @@ nav a{padding:12px 18px}
 #hero .ph b{margin-bottom:4px}
 #hero .ph .meter{margin:10px 0 0}
 .mv{display:flex;flex-direction:column;gap:3px;flex:none}.mv button{min-height:30px;width:38px;padding:0;display:grid;place-items:center;color:var(--ink)}.mv button:disabled{opacity:.35;cursor:default}
+.tform{grid-column:2/4;margin-top:6px}.tftoggle{min-height:36px;font-size:15px}.tfform{margin-top:12px;padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}.tfform textarea{min-height:64px}

@@ -1,7 +1,7 @@
 // USU A Day of Giving Partner Portal: static site on GitHub Pages, sign-in and data in Firebase.
 // Access is enforced by firestore.rules; this file only decides what to show.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, onAuthStateChanged, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, signOut, signInWithEmailAndPassword, updatePassword } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, onAuthStateChanged, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, signOut, signInWithEmailAndPassword, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, getDoc, getDocs, query, where, writeBatch, arrayUnion, arrayRemove, addDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
 
@@ -368,13 +368,18 @@ function renderManage() {
   <div class="full row"><button class="pri">${S.editTask ? 'Save changes' : 'Add task'}</button>${S.editTask ? '<button type="button" data-act="cancelTask">Cancel</button>' : ''}</div></form>
   <p class="small" style="margin-top:16px">Use the arrows to change the order tasks appear in on every partner's checklist. To move a task to a different phase, edit it and change its phase.</p>
   <div>${[...PHASES, 'Other'].map(n => { const g = sorted().filter(t => ph(t) === n); return g.length ? `<h3 style="margin:20px 0 4px">${esc(n)}</h3>` + g.map((t, i) => `<div class="li"><div class="row" style="flex-wrap:nowrap;gap:12px"><div class="mv"><button data-act="moveTask" data-t="${esc(t.id)}" data-v="-1" aria-label="Move ${esc(t.title)} up"${i ? '' : ' disabled'}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button data-act="moveTask" data-t="${esc(t.id)}" data-v="1" aria-label="Move ${esc(t.title)} down"${i < g.length - 1 ? '' : ' disabled'}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div><div><b>${esc(t.title)}</b><div class="small">${t.due ? 'Due ' + esc(fmt(t.due)) : 'No due date'}</div></div></div><div class="row"><button data-act="editTask" data-t="${esc(t.id)}">Edit</button><button class="dang" data-act="delTask" data-t="${esc(t.id)}">${S.confirm === 't' + t.id ? 'Confirm delete' : 'Delete'}</button></div></div>`).join('') : ''; }).join('') || '<p class="small">No tasks yet.</p>'}</div></section>
-  <section class="card"><h2>Campus partners</h2><p class="small">Assign admins by their email. Only assigned admins (and supervisors) can check off a partner's tasks. Admin emails are visible only to supervisors.</p>
+  <section class="card" id="addPartner"><h2>Add or remove a partner</h2>
+  <h3 style="margin-top:14px">Add a new partner</h3><p class="small">They get the full checklist right away. Assign their admin and Box folder in the list below.</p>
   <form id="fPartner" class="form"><label>Partner name<input id="pName" required maxlength="100" placeholder="College of Science"></label><label>Contact or note<input id="pContact" maxlength="140"></label><label>Category<select id="pCat">${CATS.map(c => `<option>${c}</option>`).join('')}</select></label><div class="full"><button class="pri">Add partner</button></div></form>
+  <h3 style="margin-top:26px">Delete a partner</h3><p class="small">Removes the partner, their checklist progress, notes, form answers and admin list. It can't be undone, so download an Excel backup from Responses first if you might need their answers.</p>
+  <div class="row"><select id="delPick" aria-label="Partner to delete" style="flex:1 1 260px;width:auto"><option value="">Choose a partner</option>${catGroups(S.partners).map(g => `<optgroup label="${esc(g.c)}">${g.ps.map(p => `<option value="${esc(p.id)}"${S.delPick === p.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</optgroup>`).join('')}</select><button class="dang" data-act="delPicked">${S.delPick && S.confirm === 'p' + S.delPick ? 'Click again to delete ' + esc(pName(S.delPick)) : 'Delete partner'}</button></div></section>
+  <section class="card"><h2>Campus partners</h2><p class="small">Assign admins by their email. Only assigned admins (and supervisors) can check off a partner's tasks. Admin emails are visible only to supervisors.</p>
   <div style="margin-top:16px">${catGroups(S.partners).map(g => `<h3 style="margin:22px 0 4px">${esc(g.c)} (${g.ps.length})</h3>` + g.ps.map(p => `<div class="li" style="display:block"><div class="row" style="justify-content:space-between"><div><b>${esc(p.name)}</b><div class="small">${esc(p.contact || '')}</div></div><div class="row"><select class="pcat" data-p="${esc(p.id)}" aria-label="Category for ${esc(p.name)}" style="width:auto">${CATS.map(c => `<option${catOf(p) === c ? ' selected' : ''}>${c}</option>`).join('')}${catOf(p) === 'Other' ? '<option selected>Other</option>' : ''}</select><button class="dang" data-act="delPartner" data-p="${esc(p.id)}">${S.confirm === 'p' + p.id ? 'Confirm delete' : 'Delete'}</button></div></div>
     <div class="people-list">${(S.admins[p.id] || []).map(em => `<div class="prow"><span class="pill">${esc(em)}<button data-act="rmAdmin" data-p="${esc(p.id)}" data-v="${esc(em)}" aria-label="Remove admin ${esc(em)}">×</button></span><button class="cp pwbtn" data-act="tempPw" data-v="${esc(em)}" data-p="${esc(p.id)}" aria-label="Temporary password for ${esc(em)}">${S.confirm === 'w' + em ? 'Click again to confirm' : 'Temporary password'}</button></div>`).join('') || '<span class="small">No admins assigned yet.</span>'}</div>${pwPanel(p.id)}
     ${S.tasks.filter(t => okUrl(t.link)).map(t => `<label style="margin:8px 0">${esc(t.title)}: this partner's folder (optional)<input class="plink" type="url" data-p="${esc(p.id)}" data-t="${esc(t.id)}" placeholder="Uses the task's shared link" value="${esc((p.links || {})[t.id] || '')}"></label>`).join('')}
     <form class="inv row" data-p="${esc(p.id)}" style="margin-top:8px"><input type="email" required maxlength="120" placeholder="Assign an admin by email: name@usu.edu" aria-label="Assign an admin to ${esc(p.name)} by email" style="flex:1 1 220px;width:auto"><button class="pri">Assign &amp; draft invite</button></form>
-    ${S.invite && S.invite.pid === p.id ? invitePanel() : ''}</div>`).join('')).join('') || '<p class="small">No partners yet.</p>'}</div></section>`;
+    ${S.invite && S.invite.pid === p.id ? invitePanel() : ''}</div>`).join('')).join('') || '<p class="small">No partners yet.</p>'}</div></section>
+  ${restartCard()}`;
 }
 async function makeTempPw(email, where) {
   try {
@@ -439,8 +444,8 @@ async function exportXlsx() {
     add('Contact requests', [['Received', 'Name', 'Email', 'Area', 'Topic', 'Message', 'Status'], ...S.reqs.map(r => [dt(tms(r.at)), r.name, r.email, r.partner || '', r.topic || '', r.message, r.status === 'new' ? 'New' : 'Handled'])], [16, 22, 28, 28, 24, 60, 10]);
     add('Social posts', [['Date', 'Time', 'Partner', 'Platform', 'Status', 'Post', 'Added by'], ...[...S.posts].sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))).map(p => [p.date, p.time || '', pName(p.pid), p.platform, p.status, p.text, p.by || ''])], [12, 8, 32, 14, 11, 60, 28]);
     X.writeFile(wb, `Day of Giving portal export ${ymd(new Date())}.xlsx`, { compression: true });
-    toast('Excel file downloaded');
-  } catch (e) { console.error(e); toast('Could not create the Excel file. Please try again.'); }
+    toast('Excel file downloaded'); return true;
+  } catch (e) { console.error(e); toast('Could not create the Excel file. Please try again.'); return false; }
 }
 
 // ---------- guides ----------
@@ -455,14 +460,14 @@ const GUIDE_SUP = `<h2>Supervisor guide</h2><p class="small">How to run the port
 <li><b>Manage → Add a task</b> adds a task to every partner's checklist. <b>Edit</b> changes the wording, phase, due date or upload link.</li>
 <li>Use the arrows to change the order. Deleting a task removes it for everyone.</li>
 <li><b>Manage → Event</b> sets the date, which drives the countdown, the 60-day planning window and the sample posts.</li>
-<li>Each partner can have its own Box folder link under <b>Campus partners</b>.</li></ul>
+<li>Each partner can have its own Box folder link under <b>Campus partners</b>.</li><li><b>Manage → Add or remove a partner</b> adds a new partner or deletes one (with its progress and answers).</li></ul>
 <h3>Follow up with partners</h3><ul>
 <li><b>All partners</b> shows each partner's percent done and overdue tasks.</li>
 <li><b>Activity</b> shows which admins haven't visited in 14+ days or never signed in. Reach out to them first.</li>
 <li><b>Responses</b> shows the funds, goals and matches partners entered.</li></ul>
 <h3>Contact requests</h3><p>You get an email when someone sends the contact form (set the address under <b>Manage → Email alerts</b>). Open <b>Requests</b>, click <b>Reply by email</b>, then <b>Mark handled</b>.</p>
 <h3>Back up once a month</h3><p>Open <b>Responses</b>, click <b>Download Excel</b>, then drag the file into the Box folder "Day of Giving Portal - Excel Backups".</p>
-<h3>Each new year</h3><ol><li>Update the event date under <b>Manage → Event</b>.</li><li>Review the tasks and due dates.</li><li>Download a final Excel backup before clearing anything.</li><li>Check the Social toolkit graphics still load (they come from usu.edu/adayofgiving).</li></ol>
+<h3>Each new year</h3><ol><li>Update the event date under <b>Manage → Event</b>.</li><li>Review the tasks and due dates.</li><li>Use <b>Manage → Restart the portal</b> to clear last year's check-offs, notes, answers and posts. It asks for your password and downloads an Excel backup first.</li><li>Check the Social toolkit graphics still load (they come from usu.edu/adayofgiving).</li></ol>
 <h3>Good to know</h3><ul><li>Anyone can view progress without signing in. Only admins can check off their own partner's tasks.</li><li>Never send a temporary password to a shared mailbox someone else reads.</li></ul>`;
 const GUIDE_ADMIN = `<h2>Partner admin guide</h2><p class="small">For campus partner admins.</p>
 <h3>Sign in</h3><p>Click <b>Sign in</b> and enter your USU email and password. The first time, use the temporary password the Day of Giving team sent you, then choose your own. Forgot it? Ask the team for a new temporary one.</p>
@@ -484,6 +489,48 @@ function alertNewRequest(d) {
   const to = (S.alerts || {}).to; if (!okEmail(to)) return;
   fetch('https://formsubmit.co/ajax/' + encodeURIComponent(to), { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({ _subject: 'New Partner Portal contact request: ' + (d.topic || 'Message'), _template: 'box', _captcha: 'false', Topic: d.topic || 'Message', Area: d.partner || 'Not given', Next: 'Open the Requests tab to read and reply: ' + PORTAL + '#requests' }) }).catch(() => {});
+}
+// ---------- restart: clear everyone's work for a new year (supervisors only, re-enter your password) ----------
+const RESTART = [
+  { k: 'work', cols: ['progress', 'notes'], label: 'Checklist check-offs, task notes and form answers (funds, goals, matches)', on: true },
+  { k: 'posts', cols: ['posts'], label: 'Social calendar posts', on: true },
+  { k: 'activity', cols: ['activity'], label: 'Admin activity history', on: true },
+  { k: 'requests', cols: ['requests'], label: 'Contact requests', on: false }];
+function restartCard() {
+  return `<section class="card danger-zone" id="restart"><h2>Restart the portal</h2>
+  <p class="small">Use this before a new Day of Giving to bring every partner back to the beginning. An Excel backup of everything downloads first; save it in the Box backup folder.</p>
+  <p class="small"><b>Kept:</b> tasks, partners, admins, supervisors, the event, contacts and email alerts. Update the event date afterward.</p>
+  <form id="fRestart" class="form"><fieldset class="full" style="border:0;padding:0;margin:0"><legend class="small" style="font-weight:600">Clear these</legend>
+  ${RESTART.map(r => `<label class="rchk"><input type="checkbox" name="r_${r.k}"${r.on ? ' checked' : ''}> ${esc(r.label)}</label>`).join('')}</fieldset>
+  <label>Type RESTART to confirm<input name="confirm" autocomplete="off" maxlength="10" required></label>
+  <label>Your password<input name="pw" type="password" autocomplete="current-password" required></label>
+  <div class="full"><button class="dang">Restart the portal</button></div>
+  <p class="full small" style="margin:0">Only supervisors can do this, and it can't be undone except from the Excel backup. No password yet? Click <b>Temporary password</b> next to your own email under Supervisors.</p></form></section>`;
+}
+async function restartPortal(f) {
+  if (!S.sup) return;
+  const pick = RESTART.filter(r => f.elements['r_' + r.k].checked);
+  if (!pick.length) { toast('Choose at least one thing to clear'); return; }
+  if (f.elements.confirm.value.trim() !== 'RESTART') { toast('Type RESTART in capital letters to confirm'); return; }
+  try { await reauthenticateWithCredential(auth.currentUser, EmailAuthProvider.credential(S.email, f.elements.pw.value)); }
+  catch (e) { console.error(e); toast(e && e.code === 'auth/too-many-requests' ? 'Too many tries. Please wait a few minutes.' : 'That password is not right.'); return; }
+  f.elements.pw.value = '';
+  if (!(await exportXlsx())) { toast('Restart stopped: the backup could not be downloaded.'); return; }
+  let n = 0;
+  try {
+    for (const c of pick.flatMap(r => r.cols)) {
+      const snap = await getDocs(collection(db, c));
+      for (let i = 0; i < snap.docs.length; i += 400) { const b = writeBatch(db); snap.docs.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit(); }
+      n += snap.size;
+    }
+    f.reset(); toast(`Portal restarted. ${n} item${n === 1 ? '' : 's'} cleared.`);
+  } catch (e) { console.error(e); toast('Restart stopped partway. Your backup downloaded; please try again.'); }
+}
+async function deletePartner(pid) {
+  const name = pName(pid), b = writeBatch(db);
+  for (const c of ['partners', 'progress', 'notes', 'partnerAdmins']) b.delete(doc(db, c, pid));
+  for (const p of S.posts.filter(x => x.pid === pid)) b.delete(doc(db, 'posts', p.id));
+  if (await run(() => b.commit(), name + ' deleted') && S.pid === pid) S.pid = null;
 }
 // ---------- writes ----------
 async function run(fn, okMsg) {
@@ -596,7 +643,8 @@ const nid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(
 // ---------- events ----------
 document.addEventListener('click', async ev => {
   const b = ev.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, t = b.dataset.t, pid = b.dataset.p, v = b.dataset.v;
-  if (a !== 'tempPw' && a !== 'delTask' && a !== 'delPartner' && a !== 'reqDel' && a !== 'postDel') S.confirm = null;
+  if (a !== 'delPicked') S.delPick = null;
+  if (a !== 'tempPw' && a !== 'delTask' && a !== 'delPartner' && a !== 'delPicked' && a !== 'reqDel' && a !== 'postDel') S.confirm = null;
   if (a === 'skip') { $('#main').focus(); $('#main').scrollIntoView(); }
   else if (a === 'signin') { S.linkSent = null; location.hash = 'signin'; }
   else if (a === 'resend') { S.linkSent = null; render(); }
@@ -620,7 +668,8 @@ document.addEventListener('click', async ev => {
   else if (a === 'editTask') { S.editTask = t; render(); $('#tTitle').focus(); }
   else if (a === 'cancelTask') { S.editTask = null; render(); }
   else if (a === 'delTask') { if (S.confirm !== 't' + t) { S.confirm = 't' + t; render(); return; } S.confirm = null; await run(() => deleteDoc(doc(db, 'tasks', t)), 'Task deleted'); }
-  else if (a === 'delPartner') { if (S.confirm !== 'p' + pid) { S.confirm = 'p' + pid; render(); return; } S.confirm = null; await run(() => deleteDoc(doc(db, 'partners', pid)), 'Partner deleted'); }
+  else if (a === 'delPartner') { if (S.confirm !== 'p' + pid) { S.confirm = 'p' + pid; render(); return; } S.confirm = null; await deletePartner(pid); }
+  else if (a === 'delPicked') { const id = $('#delPick').value; S.delPick = id; if (!id) { toast('Choose a partner to delete'); return; } if (S.confirm !== 'p' + id) { S.confirm = 'p' + id; render(); return; } S.confirm = null; S.delPick = null; await deletePartner(id); }
   else if (a === 'rmAdmin') await run(() => setDoc(doc(db, 'partnerAdmins', pid), { emails: arrayRemove(v) }, { merge: true }), 'Admin removed');
   else if (a === 'rmSup') await run(() => setDoc(doc(db, 'config', 'roles'), { supervisors: arrayRemove(v) }, { merge: true }), 'Supervisor removed');
   else if (a === 'copyInvite') { const { subject, body } = inviteText(S.invite); try { await navigator.clipboard.writeText('Subject: ' + subject + '\n\n' + body); toast('Invite copied'); } catch (e) { toast('Copy not available; select the message text instead'); } }
@@ -700,6 +749,7 @@ document.addEventListener('submit', async ev => {
   }
   if (f.classList.contains('tfform')) { const btn = f.querySelector('button.pri'); btn.disabled = true; await saveForm(S.pid, f.dataset.t); btn.disabled = false; return; }
   if (f.id === 'fSup') { const em = $('#supEmail').value.trim().toLowerCase(); if (!okEmail(em)) { toast('Please enter a valid email address'); return; } if (await run(() => setDoc(doc(db, 'config', 'roles'), { supervisors: arrayUnion(em) }, { merge: true }), 'Supervisor added')) f.reset(); }
+  if (f.id === 'fRestart') { const btn = f.querySelector('button'); btn.disabled = true; await restartPortal(f); btn.disabled = false; return; }
   if (f.id === 'fAlerts') { const to = $('#alertTo').value.trim().toLowerCase(); if (to && !okEmail(to)) { toast('Please enter a valid email address'); return; } await run(() => setDoc(doc(db, 'config', 'alerts'), { to }), to ? 'Alerts will go to ' + to : 'Alerts turned off'); return; }
   if (f.id === 'fContacts') {
     const list = [0, 1, 2].map(i => ({ name: $('#cn' + i).value.trim(), role: $('#cr' + i).value.trim(), email: $('#ce' + i).value.trim(), phone: $('#cp' + i).value.trim() })).filter(c => c.name);

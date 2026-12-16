@@ -265,3 +265,5 @@ header .signin{flex:none;flex-wrap:nowrap;width:auto}
 .ptile .pp{flex:none;min-width:3.2em;text-align:right}
 .ptile .mini{flex:none}
 button.link{text-align:left}
+.danger-zone{border-left:4px solid var(--danger)}
+.rchk{display:flex!important;flex-direction:row!important;gap:10px;align-items:center;font-weight:400;margin:8px 0}.rchk input{width:22px;height:22px;min-height:0;flex:none;margin:0}

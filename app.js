@@ -177,7 +177,7 @@ function renderHome() {
   const groups = catGroups(S.partners).map(g => `<div class="pgroup"><h3>${esc(g.c)} <small>${g.ps.length} partner${g.ps.length === 1 ? '' : 's'} · ${sum(g.ps)}% complete</small></h3><div class="plist">${g.ps.map(p => { const s = stats(p.id); return `<button class="ptile" data-act="open" data-p="${esc(p.id)}"><span class="pn"><span>${esc(p.name)}</span><span class="pp">${s.pct}%</span></span>${lateBadge(s.late)}<span class="mini"><i style="width:${s.pct}%"></i></span></button>`; }).join('')}</div></div>`).join('');
   const cs = (S.contacts || []).filter(c => c && c.name);
   $('#main').innerHTML = `
-  <div class="utitle"><h1>Getting Ready for ${ev}${yr}</h1><div class="rule"></div></div>
+  <div class="utitle"><h1>Get Ready for ${ev}${yr}</h1><div class="rule"></div></div>
   <section class="darkband"><div class="uwrap">
     <h2>Every partner, every task, one place.</h2>
     <p class="lead">Colleges, statewide campuses and campus-wide programs track their preparation here. Anyone can see progress; assigned partner admins check off their own list.</p>

@@ -108,7 +108,7 @@ function renderHero() {
   const s = stats(p.id), groups = PHASES.map(n => ({ n, s: stats(p.id, S.tasks.filter(t => ph(t) === n)) })).filter(g => g.s.total);
   h.innerHTML = `<div class="hero"><div>${pick ? `<div style="margin-bottom:14px">${pick}</div>` : ''}<h1>${esc(p.name)}</h1><p>${esc(p.contact || '')}</p>
   <div class="big" style="margin-top:18px">${s.pct}%<small>ready</small></div><div class="meter"><i style="width:${s.pct}%"></i></div>
-  <div style="color:#c9d6e4">${s.done} of ${s.total} tasks done${s.late ? ` · <b style="color:#ffb1a8">${s.late} past due</b>` : ''}</div></div>
+  <div style="color:#CED4DA">${s.done} of ${s.total} tasks done${s.late ? ` · <b style="color:#FFFFFF;text-decoration:underline">${s.late} past due</b>` : ''}</div></div>
   <div>${countdown()}</div></div>
   <div class="phases">${groups.map(g => `<div class="ph"><b>${esc(g.n)}</b>${g.s.done}/${g.s.total}<div class="meter"><i style="width:${g.s.pct}%"></i></div></div>`).join('')}</div>`;
 }

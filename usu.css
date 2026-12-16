@@ -1,107 +1,158 @@
 /* USU branding layer, loaded after styles.css (the working portal's styles).
-   Navy #0f2439 header, #00213a feature band, light blue #00a0df accents,
-   Roboto Condensed headings like usu.edu/adayofgiving. Light theme only. */
-:root{color-scheme:light;--navy:#0f2439;--navy2:#1c2c44;--deep:#00213a;--foot:#2e3a54;--foot2:#1f2940;--sky:#00a0df;--btn:#2a78c0;--acc:#1a5fa8;--bg:#fff;--slate:#2b3954}
-body{font-size:17px;background:#fff}
-h1,h2,h3,.big,.pct,.count b,.brand{font-family:"Roboto Condensed",system-ui,sans-serif;font-weight:700}
+   Follows https://www.usu.edu/brand/standards/web/ :
+   - Colors only from the USU web palette (web-color-palette.php).
+   - Roboto for headings/display; system UI stack for body text.
+   - Official university logo top left, linked to usu.edu; unit name to its right after a bar, in Roboto.
+   - Bright Light #4494DA with white text is 3.2:1, so it is only used with large bold text (19px+ bold) or as a fill. */
+:root{
+  color-scheme:light;
+  --aggie:#0F2439; --white:#FFFFFF;
+  --blue:#384660; --gray:#CED4DA;
+  --blue-light:#E1EAF9; --blue-dark:#2F3A50; --blue-darker:#252F40;
+  --gray-lighter:#E9ECEF; --gray-light:#DEE2E6; --gray-dark:#838898; --gray-darker:#495057;
+  --black:#1E252B; --black-light:#343A40;
+  --bright:#4494DA; --success:#588038; --info:#226BAA; --danger:#A6260D;
+  /* map the portal's base variables onto the palette */
+  --bg:var(--white); --card:var(--white); --ink:var(--black); --mute:var(--gray-darker); --line:var(--gray-light);
+  --navy:var(--aggie); --acc:var(--blue); --onacc:var(--white); --edge:var(--gray-dark); --accbg:var(--blue-light);
+  --red:var(--danger); --ok:var(--success); --sky:var(--bright)
+}
+body{font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--white);color:var(--ink)}
+h1,h2,h3,.big,.pct,.count b,.brand,.btn,.site b,.kicker,.bigpct,.countrow b,.pp{font-family:Roboto,"Helvetica Neue",Arial,sans-serif}
+h1,h2,h3{font-weight:700;color:var(--blue)}
+header h1,header h2,header h3,.darkband h2,.darkband h3,.feat h3,.ufoot h2,.ufoot h3{color:var(--white)}
+select,input,textarea,button{font-family:inherit}
+a{color:var(--info)}
 .uwrap{max-width:1140px;margin:0 auto;padding:0 24px}
-/* Header */
-header{background:var(--navy)}
+/* Brand header: university logo top left, unit name to the right after a bar */
+header{background:var(--aggie)}
 .masthead{padding:22px 0}
 .masthead .uwrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-.wordmark{font:700 22px "Source Sans 3",sans-serif;letter-spacing:-.01em;color:#fff;text-decoration:none;white-space:nowrap}.wordmark span{font-weight:400}
-.site{border-left:1px solid #ffffff99;padding-left:18px;line-height:1.25;color:#fff;text-decoration:none}
-.site b{display:block;font:400 23px "Roboto Condensed",sans-serif}.site small{font-size:14px;color:#e3ecf4}
-.navbar{background:var(--navy2)}
+.wordmark{display:inline-flex;align-items:center}
+.wordmark img{display:block;width:auto;height:22px}
+.site{border-left:1px solid var(--white);padding-left:18px;line-height:1.25;color:var(--white);text-decoration:none}
+.site b{display:block;font-weight:400;font-size:23px}
+.site small{font:400 14px Roboto,Arial,sans-serif;color:var(--gray-lighter)}
+.navbar{background:var(--blue-darker)}
 .navbar .uwrap{display:flex;align-items:center;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;min-height:52px}
 .navbar nav{gap:6px}
-.navbar nav a{font:400 16px "Roboto Condensed",sans-serif;opacity:1;border-radius:0;padding:14px 12px}
-.navbar nav a:hover{background:#ffffff14}
-.navbar nav a[aria-current]{background:none;box-shadow:inset 0 -4px 0 var(--sky)}
-.navbar .who{color:#e3ecf4;opacity:1}
-header .signin button{background:var(--btn);border:0;border-radius:0;font:700 16px "Roboto Condensed",sans-serif;min-height:52px;padding:0 26px}
-header .signin button:hover{filter:brightness(1.1)}
-/* Buttons */
-.btn{display:inline-block;background:var(--btn);color:#fff;font:700 16px "Roboto Condensed",sans-serif;text-decoration:none;padding:12px 26px;border:0;border-radius:3px;min-height:0;white-space:nowrap;cursor:pointer}
-.btn:hover{filter:brightness(1.1)}
-.btn.round{text-transform:uppercase;margin-top:44px}
-.btn.dark{background:var(--deep);text-transform:uppercase;font-size:14px;padding:9px 14px}
-button.pri,.upl{background:var(--btn);border-color:var(--btn);border-radius:3px}
+.navbar nav a{font:400 16px Roboto,Arial,sans-serif;color:var(--white);opacity:1;border-radius:0;padding:14px 12px}
+.navbar nav a:hover{background:var(--blue-dark)}
+.navbar nav a[aria-current]{background:none;box-shadow:inset 0 -4px 0 var(--bright)}
+.navbar .who{color:var(--gray-lighter);opacity:1}
+header .signin button{background:var(--bright);border:0;border-radius:0;color:var(--white);font:700 19px Roboto,Arial,sans-serif;min-height:52px;padding:0 26px}
+header .signin button:hover{background:var(--info)}
+/* Buttons: Bright Light only with 19px bold text (large text, 3:1 rule); smaller buttons use Aggie Blue */
+.btn{display:inline-block;background:var(--bright);color:var(--white);font-weight:700;font-size:19px;text-decoration:none;padding:12px 26px;border:0;border-radius:3px;min-height:0;white-space:nowrap;cursor:pointer}
+.btn:hover{background:var(--info)}
+.btn.round{margin-top:44px}
+.btn.dark{background:var(--aggie);font-size:15px;padding:9px 16px}
+.btn.dark:hover{background:var(--blue)}
+button.pri,.upl{background:var(--aggie);border-color:var(--aggie);color:var(--white);border-radius:3px}
+button.pri:hover,.upl:hover{background:var(--blue);filter:none}
 /* Home hero */
-.uhero{background:var(--deep);color:#fff;overflow:hidden}
+#hero.uhero{max-width:none;margin:0;padding:0}
+.uhero{background:var(--aggie);color:var(--white);overflow:hidden}
 .hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);min-height:440px;max-width:1400px;margin:0 auto}
 .hleft{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:48px 24px}
 .hleft img{width:min(330px,80%);height:auto}
-.tag{font:700 44px "Source Sans 3",sans-serif;color:var(--sky);margin-top:8px}
-.hright{background:linear-gradient(135deg,#123a5c,#0b2a45);clip-path:polygon(9% 0,100% 0,100% 100%,0 100%);padding:52px 56px 52px 15%;display:flex;flex-direction:column;justify-content:center}
-.kicker{font:700 14px "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.12em;color:#9fdcf5}
-.bigpct{font:700 112px/1 "Roboto Condensed",sans-serif;margin-top:8px}
-.bigpct small{display:block;font-size:22px;font-weight:400;color:#d6e6f2;margin-top:8px}
-.uhero .meter{height:12px;margin:24px 0 20px;background:#ffffff2e}
-.countrow{display:flex;gap:32px;flex-wrap:wrap;font-size:15px;color:#d6e6f2}
-.countrow b{display:block;font:700 30px "Roboto Condensed",sans-serif;color:#fff}
+.tag{font:700 44px Roboto,Arial,sans-serif;color:var(--bright);margin-top:8px}
+.hright{background:var(--blue-darker);clip-path:polygon(9% 0,100% 0,100% 100%,0 100%);padding:52px 56px 52px 15%;display:flex;flex-direction:column;justify-content:center}
+.kicker{font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.12em;color:var(--blue-light)}
+.bigpct{font-weight:700;font-size:112px;line-height:1;margin-top:8px;color:var(--white)}
+.bigpct small{display:block;font-size:22px;font-weight:400;color:var(--gray-lighter);margin-top:8px}
+.uhero .meter{height:12px;margin:24px 0 20px;background:var(--blue)}
+.countrow{display:flex;gap:32px;flex-wrap:wrap;font-size:15px;color:var(--gray-lighter)}
+.countrow b{display:block;font-weight:700;font-size:30px;color:var(--white)}
 .hcount{margin-top:28px}
 .hcount .count{display:inline-block;padding:14px 20px;border-radius:4px}
 .hcount .count b{font-size:24px;margin:0}
+/* Meters and the countdown box everywhere in the header */
+.meter{background:var(--blue)}
+.meter i,.mini i{background:var(--bright)}
+.count{background:var(--blue-dark);border:1px solid var(--blue)}
+.count b{color:var(--white)}
+.big{color:var(--white)}.big small{color:var(--gray-lighter);opacity:1}
+.hero p,.ph{color:var(--gray)}
+.hero p a{color:var(--white)}
 /* Home body */
 .uhome{padding:0}
 .utitle{text-align:center;padding:60px 24px 0;max-width:1140px;margin:0 auto}
-.utitle h1{font-size:clamp(34px,5vw,54px);color:var(--slate);line-height:1.15}
-.rule{height:6px;background:#8a8f96;border-radius:3px;margin-top:20px}
-.darkband{background:var(--deep);color:#fff;padding:80px 0;text-align:center;margin-top:40px}
+.utitle h1{font-size:clamp(34px,5vw,52px);color:var(--blue);line-height:1.15}
+.rule{height:6px;background:var(--gray-dark);border-radius:3px;margin-top:20px}
+.darkband{background:var(--aggie);color:var(--white);padding:80px 0;text-align:center;margin-top:40px}
 .darkband h2{font-size:clamp(28px,3.4vw,38px)}
-.darkband .lead{max-width:660px;margin:18px auto 0;color:#e3ecf4}
+.darkband .lead{max-width:660px;margin:18px auto 0;color:var(--gray-lighter)}
 .ucats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px;margin:52px auto 0;max-width:960px;text-align:left}
-.ucat b{font:700 19px "Roboto Condensed",sans-serif;display:flex;justify-content:space-between;gap:8px}
-.ucat b span{color:var(--sky)}
-.ucat small{color:#c7d6e3;font-size:14px}
+.ucat b{font:700 19px Roboto,Arial,sans-serif;display:flex;justify-content:space-between;gap:8px}
+.ucat b span{color:var(--bright)}
+.ucat small{color:var(--gray);font-size:14px}
 .ucat .meter{height:8px;margin:10px 0 6px}
 .darkband h3{font-size:24px;margin-top:60px}
 .uphases{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:18px}
-.uphases span{border:1px solid #ffffff55;border-radius:20px;padding:6px 16px;font-size:15px}
-.uphases b{color:var(--sky);margin-left:6px}
+.uphases span{border:1px solid var(--gray-dark);border-radius:20px;padding:6px 16px;font-size:15px}
+.uphases b{color:var(--white);margin-left:6px}
 .feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding:52px 0 68px}
-.feat{border:1px solid #d9dee6;display:flex;flex-direction:column;box-shadow:0 1px 3px #0001}
-.feat .art{height:160px;display:grid;place-items:center;background:linear-gradient(135deg,#00a0df,#0f2439)}
-.feat .art svg{width:60px;height:60px;color:#fff}
-.feat h3{background:var(--deep);color:#fff;text-transform:uppercase;font-size:21px;padding:12px 16px}
-.feat p{margin:0;padding:18px 18px 8px;text-align:center;font-size:15px;color:#4a5568;flex:1}
+.feat{border:1px solid var(--gray-light);display:flex;flex-direction:column}
+.feat .art{height:150px;display:grid;place-items:center;background:var(--blue-light)}
+.feat .art svg{width:60px;height:60px;color:var(--aggie)}
+.feat h3{background:var(--aggie);text-transform:uppercase;font-size:21px;padding:12px 16px}
+.feat p{margin:0;padding:18px 18px 8px;text-align:center;font-size:16px;color:var(--gray-darker);flex:1}
 .feat .act{text-align:right;padding:8px 16px 18px}
-.upartners{background:#f3f5f8;padding:64px 0}
-.upartners h2,.ucontacts h2{font-size:38px;color:var(--slate);text-align:center}
-.sub{text-align:center;color:#4a5568;margin:8px 0 12px}
+.upartners{background:var(--gray-lighter);padding:64px 0}
+.upartners h2,.ucontacts h2{font-size:38px;text-align:center}
+.sub{text-align:center;color:var(--gray-darker);margin:8px 0 12px}
 .pgroup{margin-top:36px}
-.pgroup h3{font-size:23px;color:var(--slate);border-bottom:3px solid var(--sky);display:inline-block;padding-bottom:4px;margin-bottom:16px}
-.pgroup h3 small{font:600 14px "Source Sans 3",sans-serif;color:#4a5568;margin-left:8px}
+.pgroup h3{font-size:23px;border-bottom:3px solid var(--bright);display:inline-block;padding-bottom:4px;margin-bottom:16px}
+.pgroup h3 small{font-weight:400;font-size:15px;color:var(--gray-darker);margin-left:8px}
 .plist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.ptile{display:block;width:100%;text-align:left;background:#fff;border:1px solid #d9dee6;border-left:4px solid var(--navy);border-radius:0;padding:12px 14px;min-height:0;font-weight:600;font-size:15px;color:var(--ink)}
-.ptile:hover{border-left-color:var(--sky);box-shadow:0 2px 6px #0f243922}
+.ptile{display:block;width:100%;text-align:left;background:var(--white);border:1px solid var(--gray-light);border-left:4px solid var(--aggie);border-radius:0;padding:12px 14px;min-height:0;font-weight:600;font-size:16px;color:var(--ink)}
+.ptile:hover{border-left-color:var(--bright);background:var(--blue-light)}
 .pn{display:flex;justify-content:space-between;gap:10px}
-.pn>span:first-child{text-decoration:underline;text-decoration-color:#0f243955;text-underline-offset:3px}
-.pp{color:#0a6fa3;font:700 17px "Roboto Condensed",sans-serif;white-space:nowrap}
-.ptile .mini{display:block;margin-top:8px;height:6px;background:#e3e8ef}
+.pn>span:first-child{text-decoration:underline;text-decoration-color:var(--gray-dark);text-underline-offset:3px}
+.pp{color:var(--blue);font-weight:700;font-size:17px;white-space:nowrap}
+.ptile .mini{display:block;margin-top:8px;height:6px;background:var(--gray-light)}
 .ucontacts{padding:64px 0}
 .people{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),340px));gap:24px;justify-content:center;margin-top:28px}
-.person{border:1px solid #d9dee6;border-top:5px solid var(--sky);padding:22px}
-.person b{font:700 22px "Roboto Condensed",sans-serif;display:block}
-.person small{color:#4a5568;display:block;margin-bottom:10px;font-size:15px}
-.person a{color:#0a6fa3;font-weight:600}
+.person{border:1px solid var(--gray-light);border-top:5px solid var(--aggie);padding:22px}
+.person b{font:700 22px Roboto,Arial,sans-serif;display:block;color:var(--blue)}
+.person small{color:var(--gray-darker);display:block;margin-bottom:10px;font-size:15px}
+.person a{color:var(--info);font-weight:600}
 /* Inner pages */
 main .band.wrap{max-width:1140px;padding-top:48px;padding-bottom:64px}
 #hero.band{max-width:1140px}
-.card{border-radius:4px}
-.gh,.group h2{font-size:24px;color:var(--slate)}
-/* Footer */
-.ufoot{background:var(--foot);color:#fff;padding:56px 0 44px;font-size:15px}
+.card{border-radius:4px;border-color:var(--gray-light)}
+.gh,.group h2{font-size:24px}
+.pc a,.link{color:var(--info)}
+.pct{color:var(--blue)}
+.chips button[aria-pressed=true]{background:var(--blue-light);border-color:var(--blue);color:var(--blue)}
+.due{background:var(--blue-light);color:var(--blue)}
+.due.late{background:var(--gray-lighter);color:var(--danger)}
+.pill{background:var(--blue-light);color:var(--blue)}
+#toast{background:var(--aggie)}
+/* USU global-style footer */
+.ufoot{background:var(--blue-dark);color:var(--white);padding:56px 0 44px;font-size:15px}
 .ufoot h2{font-size:28px;text-transform:uppercase}
 .fcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 170px;gap:24px;margin-top:22px}
-.fcols h3{font:700 14px "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid #ffffff66;padding-bottom:6px;margin-bottom:12px;display:inline-block}
-.fcols p{margin:0 0 8px}.fcols a{color:#fff}
+.fcols h3{font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--gray-dark);padding-bottom:6px;margin-bottom:12px;display:inline-block}
+.fcols p{margin:0 0 8px}.fcols a{color:var(--white)}
 .fbtns{display:flex;flex-direction:column;gap:10px}.fbtns .btn{text-align:center;padding:10px;border-radius:2px}
-.ubottom{background:var(--foot2);color:#e3ecf4;font-size:14px;padding:22px 0}
+.ubottom{background:var(--blue-darker);color:var(--gray-lighter);font-size:14px;padding:22px 0}
 .ubottom .uwrap{display:flex;gap:32px;align-items:center;flex-wrap:wrap}
-:focus-visible{outline-color:var(--btn)}
-.uhero :focus-visible,.darkband :focus-visible,.ufoot :focus-visible,.ubottom :focus-visible{outline-color:#fff}
+.ubottom .wordmark img{height:20px}
+:focus-visible{outline:3px solid var(--bright);outline-offset:2px}
+header :focus-visible,.uhero :focus-visible,.darkband :focus-visible,.ufoot :focus-visible,.ubottom :focus-visible{outline-color:var(--white)}
 @media(max-width:860px){.hgrid{grid-template-columns:minmax(0,1fr)}.hright{clip-path:none;padding:40px 24px}.ucats,.feats,.plist,.fcols{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){.ucats,.feats,.plist,.fcols{grid-template-columns:minmax(0,1fr)}.bigpct{font-size:84px}.tag{font-size:34px}.masthead .uwrap{gap:10px 14px}.site{border-left:0;padding-left:0}.navbar .uwrap{padding:0 8px}header .signin{width:100%;justify-content:flex-start;padding-bottom:8px}header .signin button{min-height:44px}}
-#hero.uhero{max-width:none;margin:0;padding:0}
+@media(max-width:560px){.ucats,.feats,.plist,.fcols{grid-template-columns:minmax(0,1fr)}.bigpct{font-size:84px}.tag{font-size:34px}.masthead .uwrap{gap:10px 14px}.wordmark img{height:18px}.site{border-left:0;padding-left:0}.navbar .uwrap{padding:0 8px}header .signin{width:100%;justify-content:flex-start;padding-bottom:8px}header .signin button{min-height:44px}}
+header select{background:var(--blue-dark);border-color:var(--gray-dark);color:var(--white)}header select option{color:var(--black)}
+/* Annual Giving blue #00a0df (unit color, requested by Annual Giving; not in the USU web palette).
+   Text only on Aggie Blue (5.3:1) or Blue Darker (4.6:1); on white/light grays it is used only for fills and accent lines. */
+:root{--ag:#00a0df}
+.meter i,.mini i,.ptile .mini i{background:var(--ag)}
+.tag,.ucat b span,.uphases b,.kicker{color:var(--ag)}
+.navbar nav a[aria-current]{box-shadow:inset 0 -4px 0 var(--ag)}
+.pgroup h3{border-bottom-color:var(--ag)}
+.person{border-top-color:var(--ag)}
+.ptile:hover{border-left-color:var(--ag)}
+.rule{background:var(--ag)}
+.hcount .count b{color:var(--ag)}

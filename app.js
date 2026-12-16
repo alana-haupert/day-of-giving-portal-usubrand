@@ -64,11 +64,11 @@ const supList = () => [...new Set([...FOUNDERS, ...((S.roles.supervisors) || [])
 
 // ---------- render ----------
 function render() {
-  const views = S.sup ? ['home', 'checklist', 'social', 'overview', 'activity', 'requests', 'manage'] : ['home', 'checklist', 'social'];
+  const views = S.sup ? ['home', 'checklist', 'social', 'overview', 'activity', 'requests', 'responses', 'manage', 'guide'] : S.email && S.myPids.length ? ['home', 'checklist', 'social', 'guide'] : ['home', 'checklist', 'social'];
   if (S.view === 'signin' && S.email) S.view = 'home';
   if (S.view !== 'signin' && !views.includes(S.view)) S.view = 'home';
   const newReqs = S.reqs.filter(r => r.status === 'new').length;
-  const labels = { social: 'Social', requests: 'Requests' + (newReqs ? ` (${newReqs})` : ''), home: 'Home', checklist: S.myPids.length && !S.sup ? 'My checklist' : 'Partner pages', overview: 'All partners', activity: 'Activity', manage: 'Manage' };
+  const labels = { social: 'Social', requests: 'Requests' + (newReqs ? ` (${newReqs})` : ''), home: 'Home', checklist: S.myPids.length && !S.sup ? 'My checklist' : 'Partner pages', overview: 'All partners', activity: 'Activity', manage: 'Manage', responses: 'Responses', guide: 'Guide' };
   $('#nav').innerHTML = views.map(v => `<a href="#${v}"${v === S.view ? ' aria-current="page"' : ''}>${labels[v]}</a>`).join('');
   $('#who').textContent = S.email ? S.email + ' · ' + roleName() : '';
   $('#authBtns').innerHTML = S.email ? '<button data-act="signout">Sign out</button>' : '<button data-act="signin">Sign in</button>';
@@ -84,7 +84,7 @@ function render() {
   if (S.view === S.shownView && ae && $('#main').contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !ae.readOnly) { S.dirty = true; return; } // don't wipe what someone is typing, unless they changed pages
   S.shownView = S.view;
   S.dirty = false;
-  ({ home: renderHome, checklist: renderList, overview: renderOverview, activity: renderActivity, manage: renderManage, requests: renderRequests, social: renderSocial })[S.view]();
+  ({ home: renderHome, checklist: renderList, overview: renderOverview, activity: renderActivity, manage: renderManage, requests: renderRequests, social: renderSocial, responses: renderResponses, guide: renderGuide })[S.view]();
 }
 function countdown() {
   const d = daysTo(S.cfg.date), name = `<span class="nw">${esc(S.cfg.name || 'A Day of Giving')}</span>`;
@@ -396,9 +396,81 @@ function inviteText(inv) {
 }
 function invitePanel() {
   const inv = S.invite, { subject, body } = inviteText(inv), mail = `mailto:${inv.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  return `<div class="card" style="margin:12px 0 0;background:var(--accbg)" role="status"><h3>Invite ready for ${esc(inv.email)}</h3><p class="small">They're assigned to this partner. Next, click <b>Temporary password</b> next to their email above and send them the password in a separate message.</p>
+  return `<div class="card" style="margin:12px 0 0;background:var(--accbg)" role="status"><h3>Invite ready for ${esc(inv.email)}</h3><p class="small">They're assigned to this partner, and the invite opened in your email app. If it didn't, use the buttons below. Next, click <b>Temporary password</b> next to their email above and send them the password in a separate message.</p>
   <label>Message<textarea readonly rows="10" style="font-size:15px">${esc('Subject: ' + subject + '\n\n' + body)}</textarea></label>
   <div class="row" style="margin-top:8px"><a class="upl" href="${esc(mail)}">Open in email app</a><button data-act="copyInvite">Copy message</button><button data-act="closeInvite">Done</button></div></div>`;
+}
+
+// ---------- responses: every partner's form answers in one place, plus a full Excel export ----------
+const XLSX_URL = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs';
+const BACKUP_BOX = 'https://app.box.com/folder/447721055823';
+const partnersSorted = () => catGroups(S.partners).flatMap(g => g.ps);
+function renderResponses() {
+  const ids = Object.keys(FORMS), cur = FORMS[S.respForm] ? S.respForm : ids[0], F = FORMS[cur];
+  const task = S.tasks.find(t => t.id === cur), ps = partnersSorted();
+  const done = ps.filter(p => ((S.forms[p.id] || {})[cur] || {}).savedAt), missing = ps.filter(p => !done.includes(p));
+  const cell = (v, l) => `<td data-l="${esc(l)}">${esc(v || '').replace(/\n/g, '<br>')}</td>`;
+  $('#main').innerHTML = `<section class="card"><h2 class="gh">Responses<span>Only supervisors can see this page</span></h2>
+  <p class="small">Answers partners saved in their checklist forms. <b>Download Excel</b> saves everything in the portal (progress, notes, form answers, requests and social posts) as one spreadsheet. Save a copy in the Box backup folder about once a month.</p>
+  <div class="row"><button class="pri" data-act="exportXlsx">Download Excel</button><a class="upl" href="${BACKUP_BOX}" target="_blank" rel="noopener">Open Box backup folder ↗</a></div></section>
+  <section class="card"><div class="row" role="group" aria-label="Choose a form">${ids.map(id => `<button data-act="respForm" data-v="${id}"${id === cur ? ' class="pri" aria-pressed="true"' : ' aria-pressed="false"'}>${esc(FORMS[id].name)}</button>`).join('')}</div>
+  <h2 class="gh" style="margin-top:18px">${esc(F.name)}<span>${done.length} of ${ps.length} partners answered</span></h2>${task ? `<p class="small">From the task "${esc(task.title)}".</p>` : ''}</section>
+  <section class="card scroll">${done.length ? `<table class="stack"><thead><tr><th>Partner</th>${F.fields.map(f => `<th>${esc(f.label)}</th>`).join('')}<th>Saved</th></tr></thead><tbody>${done.map(p => { const a = S.forms[p.id][cur];
+    return `<tr><td data-l="Partner"><b>${esc(p.name)}</b></td>${F.fields.map(f => cell(a[f.k], f.label)).join('')}${cell(when(a.savedAt) + (a.savedBy ? ' · ' + a.savedBy : ''), 'Saved')}</tr>`; }).join('')}</tbody></table>` : '<p class="empty">No answers yet.</p>'}</section>
+  ${missing.length ? `<section class="card"><h3>Not answered yet (${missing.length})</h3><p class="small">${missing.map(p => esc(p.name)).join(' · ')}</p></section>` : ''}`;
+}
+async function exportXlsx() {
+  try {
+    const X = await import(XLSX_URL), wb = X.utils.book_new(), ps = partnersSorted(), ts = sorted();
+    const dt = ms => ms ? new Date(ms) : '';
+    const add = (name, rows, widths) => { const ws = X.utils.aoa_to_sheet(rows, { cellDates: true }); ws['!cols'] = widths.map(w => ({ wch: w })); X.utils.book_append_sheet(wb, ws, name.slice(0, 31)); };
+    add('Summary', [['Partner', 'Category', 'Admins', 'Tasks done', 'Total tasks', 'Percent done', 'Overdue', 'Last check-off'],
+      ...ps.map(p => { const st = stats(p.id); return [p.name, catOf(p), (S.admins[p.id] || []).join(', '), st.done, st.total, st.pct / 100, st.late, dt(st.last)]; })], [34, 18, 40, 11, 11, 12, 9, 16]);
+    add('Checklist', [['Partner', ...ts.map(t => t.title)], ...ps.map(p => [p.name, ...ts.map(t => { const r = rec(p.id, t.id); return r.done ? 'Done ' + (r.at ? new Date(r.at).toLocaleDateString() : '') : (daysTo(t.due) < 0 ? 'Overdue' : ''); })])], [34, ...ts.map(() => 18)]);
+    for (const [id, F] of Object.entries(FORMS)) add(F.name, [['Partner', ...F.fields.map(f => f.label), 'Saved', 'Saved by'],
+      ...ps.map(p => { const a = (S.forms[p.id] || {})[id] || {}; return [p.name, ...F.fields.map(f => a[f.k] || ''), dt(a.savedAt), a.savedBy || '']; })], [34, ...F.fields.map(f => f.area ? 40 : 22), 16, 28]);
+    const notes = []; for (const p of ps) for (const t of ts) { const n = ((S.notes[p.id] || {})[t.id] || {}); if (n.note) notes.push([p.name, t.title, n.note, n.noteBy || '', dt(n.noteAt)]); }
+    add('Task notes', [['Partner', 'Task', 'Note', 'By', 'Date'], ...notes], [34, 36, 60, 28, 16]);
+    add('Contact requests', [['Received', 'Name', 'Email', 'Area', 'Topic', 'Message', 'Status'], ...S.reqs.map(r => [dt(tms(r.at)), r.name, r.email, r.partner || '', r.topic || '', r.message, r.status === 'new' ? 'New' : 'Handled'])], [16, 22, 28, 28, 24, 60, 10]);
+    add('Social posts', [['Date', 'Time', 'Partner', 'Platform', 'Status', 'Post', 'Added by'], ...[...S.posts].sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))).map(p => [p.date, p.time || '', pName(p.pid), p.platform, p.status, p.text, p.by || ''])], [12, 8, 32, 14, 11, 60, 28]);
+    X.writeFile(wb, `Day of Giving portal export ${ymd(new Date())}.xlsx`, { compression: true });
+    toast('Excel file downloaded');
+  } catch (e) { console.error(e); toast('Could not create the Excel file. Please try again.'); }
+}
+
+// ---------- guides ----------
+const GUIDE_SUP = `<h2>Supervisor guide</h2><p class="small">How to run the portal. Supervisors: Alana Haupert and Jonathan Young, plus anyone added under Manage.</p>
+<h3>Give a partner admin access</h3><ol>
+<li>Open <b>Manage</b>, find the partner under <b>Campus partners</b>, type the admin's email and click <b>Assign &amp; draft invite</b>.</li>
+<li>Copy the invite and send it in Outlook or Teams.</li>
+<li>Click <b>Temporary password</b> next to their email, then click again to confirm. Copy the message and send it separately.</li>
+<li>When they first sign in, the portal asks them to choose their own password.</li></ol>
+<p>Forgotten password? Click <b>Temporary password</b> again. Their old password stops working right away. To remove an admin, click the × next to their email.</p>
+<h3>Keep the checklist up to date</h3><ul>
+<li><b>Manage → Add a task</b> adds a task to every partner's checklist. <b>Edit</b> changes the wording, phase, due date or upload link.</li>
+<li>Use the arrows to change the order. Deleting a task removes it for everyone.</li>
+<li><b>Manage → Event</b> sets the date, which drives the countdown, the 60-day planning window and the sample posts.</li>
+<li>Each partner can have its own Box folder link under <b>Campus partners</b>.</li></ul>
+<h3>Follow up with partners</h3><ul>
+<li><b>All partners</b> shows each partner's percent done and overdue tasks.</li>
+<li><b>Activity</b> shows which admins haven't visited in 14+ days or never signed in. Reach out to them first.</li>
+<li><b>Responses</b> shows the funds, goals and matches partners entered.</li></ul>
+<h3>Contact requests</h3><p>You get an email when someone sends the contact form. Open <b>Requests</b>, click <b>Reply by email</b>, then <b>Mark handled</b>.</p>
+<h3>Back up once a month</h3><p>Open <b>Responses</b>, click <b>Download Excel</b>, then drag the file into the Box folder "Day of Giving Portal - Excel Backups".</p>
+<h3>Each new year</h3><ol><li>Update the event date under <b>Manage → Event</b>.</li><li>Review the tasks and due dates.</li><li>Download a final Excel backup before clearing anything.</li><li>Check the Social toolkit graphics still load (they come from usu.edu/adayofgiving).</li></ol>
+<h3>Good to know</h3><ul><li>Anyone can view progress without signing in. Only admins can check off their own partner's tasks.</li><li>Never send a temporary password to a shared mailbox someone else reads.</li></ul>`;
+const GUIDE_ADMIN = `<h2>Partner admin guide</h2><p class="small">For campus partner admins.</p>
+<h3>Sign in</h3><p>Click <b>Sign in</b> and enter your USU email and password. The first time, use the temporary password the Day of Giving team sent you, then choose your own. Forgot it? Ask the team for a new temporary one.</p>
+<h3>Your checklist</h3><ul>
+<li>Open <b>My checklist</b>. Tasks are grouped by phase, with due dates. Overdue tasks are marked in red.</li>
+<li>Check the box when a task is done. Use <b>Add note</b> to record who's on it or what's left.</li>
+<li>Some tasks have a form, like funds, goal and matches. Click <b>Fill in</b>, then <b>Save answers</b>. The team sees your answers automatically.</li>
+<li>Upload buttons open your Box folder for photos, videos and documents.</li></ul>
+<h3>Social media</h3><p>On <b>Social</b>, add your planned posts to the shared calendar, ideally 60 days before the event, and download official graphics and sample posts.</p>
+<h3>Need help?</h3><p>Use the contact form on the <a href="#contact">Home page</a>.</p>`;
+function renderGuide() {
+  $('#main').innerHTML = `${S.sup ? `<section class="card guide">${GUIDE_SUP}</section>` : ''}<section class="card guide">${GUIDE_ADMIN}${S.sup ? '<p class="small"><i>This is the guide your partner admins see.</i></p>' : ''}</section>
+  <p class="small" style="text-align:center"><button data-act="printGuide">Print this guide</button></p>`;
 }
 
 // ---------- writes ----------
@@ -527,6 +599,9 @@ document.addEventListener('click', async ev => {
   else if (a === 'moveTask') await moveTask(t, Number(v));
   else if (a === 'formToggle') { const k = S.pid + '|' + t; S.openForm = S.openForm === k ? null : k; render(); }
   else if (a === 'formDocx') await downloadDocx(S.pid, t);
+  else if (a === 'exportXlsx') { b.disabled = true; await exportXlsx(); b.disabled = false; }
+  else if (a === 'printGuide') window.print();
+  else if (a === 'respForm') { S.respForm = v; render(); }
   else if (a === 'tempPw') { if (S.confirm !== 'w' + v) { S.confirm = 'w' + v; render(); return; } S.confirm = null; await makeTempPw(v, b.dataset.p || 'sup'); }
   else if (a === 'copyPw') { try { await navigator.clipboard.writeText(v); toast('Copied'); } catch (e) { toast('Copy not available; select the text instead'); } }
   else if (a === 'closePw') { S.tempPw = null; render(); }
@@ -590,7 +665,7 @@ document.addEventListener('submit', async ev => {
   if (f.id === 'fConfirm') { await finishSignIn($('#cfEmail').value.trim().toLowerCase()); return; }
   if (f.classList.contains('inv')) {
     const pid = f.dataset.p, em = f.querySelector('input').value.trim().toLowerCase(); if (!okEmail(em)) { toast('Please enter a valid email address'); return; }
-    if (await run(() => setDoc(doc(db, 'partnerAdmins', pid), { emails: arrayUnion(em) }, { merge: true }))) { S.invite = { pid, email: em }; f.reset(); render(); }
+    if (await run(() => setDoc(doc(db, 'partnerAdmins', pid), { emails: arrayUnion(em) }, { merge: true }))) { S.invite = { pid, email: em }; f.reset(); render(); const { subject, body } = inviteText(S.invite); location.href = `mailto:${em}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`; }
     return;
   }
   if (f.id === 'fPost') {
@@ -607,7 +682,7 @@ document.addEventListener('submit', async ev => {
     if (!d.name || !d.message) { toast('Please fill in your name and message'); return; }
     if (!okEmail(d.email)) { toast('Please enter a valid email address'); return; }
     const btn = f.querySelector('button'); btn.disabled = true;
-    if (await run(() => addDoc(collection(db, 'requests'), { ...d, at: serverTimestamp(), status: 'new' }))) { S.reqSent = true; S.draft = {}; render(); document.getElementById('reqForm')?.focus(); }
+    let ref; if (await run(async () => { ref = await addDoc(collection(db, 'requests'), { ...d, at: serverTimestamp(), status: 'new' }); })) { fetch(ADMIN_API + '/notify-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: ref.id }) }).catch(() => {}); S.reqSent = true; S.draft = {}; render(); document.getElementById('reqForm')?.focus(); }
     else btn.disabled = false;
     return;
   }

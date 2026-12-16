@@ -246,3 +246,6 @@ header select optgroup{background:var(--aggie);color:var(--white);font-style:nor
   header .signin .who{display:none}
   header .signin button{min-height:44px;padding:0 14px;white-space:nowrap}
 }
+/* guides + print */
+.guide h2{margin-bottom:4px}.guide h3{margin:22px 0 6px}.guide ol,.guide ul{padding-inline-start:1.3em;margin:6px 0}.guide li{margin:5px 0}.guide p{margin:6px 0}
+@media print{header,footer,#hero,#toast,#main button,.skip{display:none!important}#main .card{border:0;box-shadow:none;padding:0;margin:0 0 18px;break-inside:auto}body{background:#fff}}

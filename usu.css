@@ -277,3 +277,9 @@ button.link{text-align:left}
 .lateb{display:inline-flex;align-items:center;gap:5px;color:var(--danger);font:700 13px/1.2 system-ui,sans-serif;text-decoration:none;white-space:nowrap;vertical-align:middle}
 .ptile .lateb{margin-top:6px}
 .tdl{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;margin-top:4px;font-weight:400}.tdl input{width:auto;min-height:36px;padding:4px 8px}
+/* Manage: each category is its own colored block, each partner its own card */
+.mpg{margin-top:26px;background:var(--gray-lighter);border:1px solid var(--gray-light);border-top:6px solid var(--gc);padding:0 14px 14px}
+.mpg h3{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 -14px 4px;padding:12px 14px;font-size:21px;color:var(--aggie);border-bottom:1px solid var(--gray-light);background:var(--white)}
+.mpg h3 span{font:400 15px system-ui,sans-serif;color:var(--gray-darker)}
+.mpg .mp{background:var(--white);border:1px solid var(--gray-light);border-left:5px solid var(--gc);margin-top:10px;padding:10px 14px}
+.mpg .mp.open{background:var(--blue-light)}

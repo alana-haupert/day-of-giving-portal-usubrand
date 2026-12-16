@@ -60,6 +60,7 @@ const roleName = () => S.sup ? 'Supervisor' : S.myPids.length ? 'Admin' : 'Signe
 const TASK_LINKS = { t05: { box: true, label: 'Upload document to Box' }, t08: { href: '#social', label: 'Plan your posts on the Social page' } };
 const linkFor = (p, t) => { const o = (p.links || {})[t.id]; return okUrl(o) ? o.trim() : okUrl(t.link) ? t.link.trim() : (TASK_LINKS[t.id] || {}).box ? boxFor(p) : ''; };
 const pageLink = t => { const L = TASK_LINKS[t.id]; return L && L.href ? `<a class="upl" href="${esc(L.href)}">${esc(L.label)} →</a>` : ''; };
+const lateBadge = n => n ? `<span class="lateb" title="${n} task${n === 1 ? '' : 's'} past due"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M12 6.5v7" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.5" fill="#fff"/></svg>${n} past due</span>` : '';
 const supList = () => [...new Set([...FOUNDERS, ...((S.roles.supervisors) || [])])];
 
 // ---------- render ----------
@@ -117,7 +118,7 @@ function renderHero() {
     return;
   }
   const p = S.partners.find(x => x.id === S.pid);
-  const pick = S.partners.length > 1 ? `<select id="pick" aria-label="Choose partner">${catGroups(S.partners).map(g => `<optgroup label="${esc(g.c)}">${g.ps.map(x => `<option value="${esc(x.id)}"${x.id === S.pid ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}</select>` : '';
+  const pick = S.partners.length > 1 ? `<select id="pick" aria-label="Choose partner">${catGroups(S.partners).map(g => `<optgroup label="${esc(g.c)}">${g.ps.map(x => `<option value="${esc(x.id)}"${x.id === S.pid ? ' selected' : ''}>${esc(x.name)}${stats(x.id).late ? ' (' + stats(x.id).late + ' past due)' : ''}</option>`).join('')}</optgroup>`).join('')}</select>` : '';
   if (!p) { h.innerHTML = `<div class="hero"><div><h1>Partner pages</h1><p>${pick ? 'Choose a partner to view.' : ''}</p>${pick}</div><div>${countdown()}</div></div>`; return; }
   const s = stats(p.id), groups = PHASES.map(n => ({ n, s: stats(p.id, S.tasks.filter(t => ph(t) === n)) })).filter(g => g.s.total);
   h.innerHTML = `<div class="hero"><div>${pick ? `<div style="margin-bottom:14px">${pick}</div>` : ''}<h1>${esc(p.name)}</h1><p>${esc(p.contact || '')}</p>
@@ -173,7 +174,7 @@ function renderHome() {
   const ico = { check: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>', up: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/>', help: '<circle cx="12" cy="12" r="10"/><path d="M9.2 9.4a2.9 2.9 0 1 1 4.1 2.6c-.8.4-1.3 1.1-1.3 2v.7"/><circle cx="12" cy="17.6" r="1.15" fill="currentColor" stroke="none"/>' };
   const feat = (i, h, p, btn) => `<div class="feat"><div class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ico[i]}</svg></div><h3>${h}</h3><p>${p}</p><div class="act">${btn}</div></div>`;
   const myBtn = mine.length ? '<a class="btn dark" href="#checklist" data-act="openMine">Open my checklist</a>' : S.email ? '<a class="btn dark" href="#checklist">Partner pages</a>' : '<button class="btn dark" data-act="signin">Sign in</button>';
-  const groups = catGroups(S.partners).map(g => `<div class="pgroup"><h3>${esc(g.c)} <small>${g.ps.length} partner${g.ps.length === 1 ? '' : 's'} · ${sum(g.ps)}% complete</small></h3><div class="plist">${g.ps.map(p => { const s = stats(p.id); return `<button class="ptile" data-act="open" data-p="${esc(p.id)}"><span class="pn"><span>${esc(p.name)}</span><span class="pp">${s.pct}%</span></span><span class="mini"><i style="width:${s.pct}%"></i></span></button>`; }).join('')}</div></div>`).join('');
+  const groups = catGroups(S.partners).map(g => `<div class="pgroup"><h3>${esc(g.c)} <small>${g.ps.length} partner${g.ps.length === 1 ? '' : 's'} · ${sum(g.ps)}% complete</small></h3><div class="plist">${g.ps.map(p => { const s = stats(p.id); return `<button class="ptile" data-act="open" data-p="${esc(p.id)}"><span class="pn"><span>${esc(p.name)}</span><span class="pp">${s.pct}%</span></span>${lateBadge(s.late)}<span class="mini"><i style="width:${s.pct}%"></i></span></button>`; }).join('')}</div></div>`).join('');
   const cs = (S.contacts || []).filter(c => c && c.name);
   $('#main').innerHTML = `
   <div class="utitle"><h1>Getting Ready for ${ev}${yr}</h1><div class="rule"></div></div>
@@ -324,7 +325,7 @@ function renderOverview() {
   if (!S.partners.length) { $('#main').innerHTML = '<div class="empty"><h2>No partners yet</h2><a href="#manage">Add partners under Manage</a></div>'; return; }
   $('#main').innerHTML = catGroups(S.partners).map(g => {
     const rows = g.ps.map(p => ({ p, s: stats(p.id) })).sort((a, b) => b.s.pct - a.s.pct || byName(a.p, b.p));
-    return `<section class="card scroll"><h2 class="gh">${esc(g.c)}<span>${g.ps.length} partner${g.ps.length === 1 ? '' : 's'} · ${sum(g.ps)}% complete</span></h2><table class="stack"><thead><tr><th>Partner</th><th>Progress</th><th style="text-align:right">Done</th><th style="text-align:right">Past due</th>${S.sup ? '<th>Admins</th>' : ''}<th>Last check-off</th></tr></thead><tbody>${rows.map(({ p, s }) => `<tr><td><button class="link" data-act="open" data-p="${esc(p.id)}">${esc(p.name)}</button><div class="small">${esc(p.contact || '')}</div></td><td><div class="mini"><i style="width:${s.pct}%"></i></div></td><td class="n">${s.pct}% · ${s.done}/${s.total}</td><td class="n" style="${s.late ? 'color:var(--red);font-weight:600' : ''}">${s.late}</td>${S.sup ? `<td>${(S.admins[p.id] || []).length}</td>` : ''}<td>${s.last ? esc(when(s.last)) : '—'}</td></tr>`).join('')}</tbody></table></section>`;
+    return `<section class="card scroll"><h2 class="gh">${esc(g.c)}<span>${g.ps.length} partner${g.ps.length === 1 ? '' : 's'} · ${sum(g.ps)}% complete</span></h2><table class="stack"><thead><tr><th>Partner</th><th>Progress</th><th style="text-align:right">Done</th><th style="text-align:right">Past due</th>${S.sup ? '<th>Admins</th>' : ''}<th>Last check-off</th></tr></thead><tbody>${rows.map(({ p, s }) => `<tr><td><button class="link" data-act="open" data-p="${esc(p.id)}">${esc(p.name)}</button> ${lateBadge(s.late)}<div class="small">${esc(p.contact || '')}</div></td><td><div class="mini"><i style="width:${s.pct}%"></i></div></td><td class="n">${s.pct}% · ${s.done}/${s.total}</td><td class="n" style="${s.late ? 'color:var(--red);font-weight:600' : ''}">${s.late}</td>${S.sup ? `<td>${(S.admins[p.id] || []).length}</td>` : ''}<td>${s.last ? esc(when(s.last)) : '—'}</td></tr>`).join('')}</tbody></table></section>`;
   }).join('');
 }
 function renderActivity() {
@@ -366,12 +367,12 @@ function renderManage() {
   <label class="full">Task<input id="tTitle" required maxlength="140" value="${esc(e.title || '')}"></label>
   <label class="full">Details<textarea id="tDetail" maxlength="600">${esc(e.detail || '')}</textarea></label>
   <label>Phase<select id="tPhase">${PHASES.map(n => `<option${(e.phase || PHASES[0]) === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
-  <label>Due date<input id="tDue" type="date" value="${esc(e.due || '')}"></label>
+  <label>Deadline<input id="tDue" type="date" value="${esc(e.due || '')}"></label>
   <label>Upload link (optional)<input id="tLink" type="url" placeholder="https://usu.app.box.com/f/…" value="${esc(e.link || '')}"></label>
   <label>Button text<input id="tLabel" maxlength="40" placeholder="Upload photos to Box" value="${esc(e.linkLabel || '')}"></label>
   <div class="full row"><button class="pri">${S.editTask ? 'Save changes' : 'Add task'}</button>${S.editTask ? '<button type="button" data-act="cancelTask">Cancel</button>' : ''}</div></form>
-  <p class="small" style="margin-top:16px">Use the arrows to change the order tasks appear in on every partner's checklist. To move a task to a different phase, edit it and change its phase.</p>
-  <div>${[...PHASES, 'Other'].map(n => { const g = sorted().filter(t => ph(t) === n); return g.length ? `<h3 style="margin:20px 0 4px">${esc(n)}</h3>` + g.map((t, i) => `<div class="li"><div class="row" style="flex-wrap:nowrap;gap:12px"><div class="mv"><button data-act="moveTask" data-t="${esc(t.id)}" data-v="-1" aria-label="Move ${esc(t.title)} up"${i ? '' : ' disabled'}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button data-act="moveTask" data-t="${esc(t.id)}" data-v="1" aria-label="Move ${esc(t.title)} down"${i < g.length - 1 ? '' : ' disabled'}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div><div><b>${esc(t.title)}</b><div class="small">${t.due ? 'Due ' + esc(fmt(t.due)) : 'No due date'}</div></div></div><div class="row"><button data-act="editTask" data-t="${esc(t.id)}">Edit</button><button class="dang" data-act="delTask" data-t="${esc(t.id)}">${S.confirm === 't' + t.id ? 'Confirm delete' : 'Delete'}</button></div></div>`).join('') : ''; }).join('') || '<p class="small">No tasks yet.</p>'}</div></section>
+  <p class="small" style="margin-top:16px">Set each task's deadline right in the list; partners who miss one get a red "past due" alert. Use the arrows to change the order tasks appear in on every partner's checklist. To move a task to a different phase, edit it and change its phase.</p>
+  <div>${[...PHASES, 'Other'].map(n => { const g = sorted().filter(t => ph(t) === n); return g.length ? `<h3 style="margin:20px 0 4px">${esc(n)}</h3>` + g.map((t, i) => `<div class="li"><div class="row" style="flex-wrap:nowrap;gap:12px"><div class="mv"><button data-act="moveTask" data-t="${esc(t.id)}" data-v="-1" aria-label="Move ${esc(t.title)} up"${i ? '' : ' disabled'}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button data-act="moveTask" data-t="${esc(t.id)}" data-v="1" aria-label="Move ${esc(t.title)} down"${i < g.length - 1 ? '' : ' disabled'}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div><div><b>${esc(t.title)}</b><label class="small tdl">Deadline <input type="date" class="tdue" data-t="${esc(t.id)}" value="${esc(t.due || '')}" aria-label="Deadline for ${esc(t.title)}"></label></div></div><div class="row"><button data-act="editTask" data-t="${esc(t.id)}">Edit</button><button class="dang" data-act="delTask" data-t="${esc(t.id)}">${S.confirm === 't' + t.id ? 'Confirm delete' : 'Delete'}</button></div></div>`).join('') : ''; }).join('') || '<p class="small">No tasks yet.</p>'}</div></section>
 `;
   const partH = `<section class="card" id="addPartner"><h2>Add or remove a partner</h2>
   <h3 style="margin-top:14px">Add a new partner</h3><p class="small">They get the full checklist right away. Then click <b>Edit</b> next to them in the list below to assign an admin and Box folder.</p>
@@ -384,7 +385,7 @@ function renderManage() {
     return `<div class="li mp${open ? ' open' : ''}" data-name="${esc(p.name.toLowerCase())}" style="display:block"${hide ? ' hidden' : ''}><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div style="min-width:0"><b>${esc(p.name)}</b><div class="small">${ad.length ? ad.map(esc).join(', ') : 'No admin yet'}</div></div><button data-act="openP" data-p="${esc(p.id)}" aria-expanded="${!!open}">${open ? 'Close' : 'Edit'}</button></div>
     ${open ? `<div class="mpbody">${p.contact ? `<p class="small">${esc(p.contact)}</p>` : ''}<label style="max-width:320px">Category<select class="pcat" data-p="${esc(p.id)}" aria-label="Category for ${esc(p.name)}">${CATS.map(c => `<option${catOf(p) === c ? ' selected' : ''}>${c}</option>`).join('')}${catOf(p) === 'Other' ? '<option selected>Other</option>' : ''}</select></label>
     <h4>Admins</h4><div class="people-list">${ad.map(em => `<div class="prow"><span class="pill">${esc(em)}<button data-act="rmAdmin" data-p="${esc(p.id)}" data-v="${esc(em)}" aria-label="Remove admin ${esc(em)}">×</button></span><button class="cp pwbtn" data-act="tempPw" data-v="${esc(em)}" data-p="${esc(p.id)}" aria-label="Temporary password for ${esc(em)}">${S.confirm === 'w' + em ? 'Click again to confirm' : 'Temporary password'}</button></div>`).join('') || '<span class="small">No admins assigned yet.</span>'}</div>${pwPanel(p.id)}
-    <form class="inv row" data-p="${esc(p.id)}" style="margin-top:8px"><input type="email" required maxlength="120" placeholder="Assign an admin by email: name@usu.edu" aria-label="Assign an admin to ${esc(p.name)} by email" style="flex:1 1 220px;width:auto"><button class="pri">Assign &amp; draft invite</button></form>
+    <form class="inv row" data-p="${esc(p.id)}" style="margin-top:8px"><input type="email" required maxlength="120" placeholder="New admin's email: name@usu.edu" aria-label="Assign an admin to ${esc(p.name)} by email" style="flex:1 1 220px;width:auto"><button class="pri">Add admin &amp; create password</button></form>
     ${S.invite && S.invite.pid === p.id ? invitePanel() : ''}
     ${S.tasks.filter(t => okUrl(t.link)).map(t => `<label style="margin:12px 0 0">${esc(t.title)}: this partner's folder (optional)<input class="plink" type="url" data-p="${esc(p.id)}" data-t="${esc(t.id)}" placeholder="Uses the task's shared link" value="${esc((p.links || {})[t.id] || '')}"></label>`).join('')}
     <div class="row" style="margin-top:14px"><button class="dang" data-act="delPartner" data-p="${esc(p.id)}">${S.confirm === 'p' + p.id ? 'Click again to delete ' + esc(p.name) : 'Delete this partner'}</button></div></div>` : ''}</div>`; }).join('') + '</div>').join('') || '<p class="small">No partners yet.</p>'}</div></section>
@@ -394,22 +395,31 @@ function renderManage() {
   $('#main').innerHTML = importH + `<div class="soctabs" role="tablist" aria-label="Manage sections">${tabs.map(([k, l]) => `<button role="tab" data-act="mTab" data-v="${k}" aria-selected="${k === cur}">${l}</button>`).join('')}</div>`
     + ({ partners: partH, tasks: taskH, sups: supH, settings: setH, restart: restartCard() })[cur];
 }
-async function makeTempPw(email, where) {
+async function makeTempPw(email, where, invite) {
   try {
     const r = await fetch(ADMIN_API + '/temp-password', { method: 'POST', headers: { authorization: 'Bearer ' + await auth.currentUser.getIdToken(), 'content-type': 'application/json' }, body: JSON.stringify({ email }) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { toast(j.error || 'Could not set a temporary password. Please try again.'); return; }
-    S.tempPw = { email: j.email, password: j.password, where, created: j.created }; render();
-  } catch (e) { console.error(e); toast('Could not reach the password service. Please try again.'); }
+    if (!r.ok) { toast(j.error || 'Could not set a temporary password. Please try again.'); return false; }
+    S.tempPw = { email: j.email, password: j.password, where, created: j.created, invite: !!invite }; render(); return true;
+  } catch (e) { console.error(e); toast('Could not reach the password service. Please try again.'); return false; }
+}
+function pwMail(t) {
+  const cs = (S.contacts || []).filter(c => c && c.name), help = cs.length ? 'Questions? Contact ' + cs.map(c => c.name + (okEmail(c.email) ? ' (' + c.email + ')' : '')).join(' or ') + '.\n\n' : '';
+  if (t.invite) { const p = S.partners.find(x => x.id === t.where) || {};
+    return { subject: `You're an admin for ${p.name} – USU A Day of Giving Partner Portal`,
+      body: `Hi,\n\nYou've been added as an admin for ${p.name} on the USU A Day of Giving Partner Portal, where you'll check off your preparation tasks and upload photos and materials.\n\nTo sign in:\n1. Go to ${PORTAL}\n2. Click "Sign in" and enter\n   Email: ${t.email}\n   Temporary password: ${t.password}\n3. Choose your own password when asked. Your list is under "My checklist."\n\n${help}Thank you,\nThe Day of Giving team` }; }
+  return { subject: 'Your temporary password – USU A Day of Giving Partner Portal', body: pwMessage(t) };
 }
 function pwMessage(t) { return `Hi,\n\nHere is your temporary password for the USU A Day of Giving Partner Portal:\n\n${t.password}\n\n1. Go to ${PORTAL}\n2. Click "Sign in" and enter ${t.email} and the temporary password.\n3. Choose your own password when asked. The temporary one stops working after that.\n\nThank you,\nThe Day of Giving team`; }
 function pwPanel(where) {
   const t = S.tempPw; if (!t || t.where !== where) return '';
-  return `<div class="card" style="margin:12px 0 0;background:var(--accbg)" role="status"><h3>Temporary password for ${esc(t.email)}</h3>
+  const m = pwMail(t), q = (to, subj, body) => `mailto:${to}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+  const toThem = q(t.email, m.subject, m.body), toMe = q(S.email, 'To send to ' + t.email + ': ' + m.subject, 'Forward this to: ' + t.email + '\n\n' + m.body);
+  return `<div class="card" style="margin:12px 0 0;background:var(--accbg)" role="status"><h3>${t.invite ? 'Admin added: ' : 'New temporary password for '}${esc(t.email)}</h3>
   <p class="pwshow"><code>${esc(t.password)}</code><button class="cp" data-act="copyPw" data-v="${esc(t.password)}">Copy password</button></p>
-  <p class="small">${t.created ? 'Their account is ready.' : 'Their old password no longer works and they have been signed out.'} Send this only to them, in Outlook or Teams. It works until they choose their own password. It won't be shown again, but you can always make a new one.</p>
-  <label>Message to send<textarea readonly rows="9" style="font-size:15px">${esc(pwMessage(t))}</textarea></label>
-  <div class="row" style="margin-top:8px"><button data-act="copyPw" data-v="${esc(pwMessage(t))}">Copy message</button><button data-act="closePw">Done</button></div></div>`;
+  <p class="small">${t.invite ? 'Their account and temporary password are ready. Send them the message below.' : t.created ? 'Their account is ready.' : 'Their old password no longer works.'} The password works until they choose their own. It won't be shown here again, but you can always make a new one.</p>
+  <div class="row" style="margin:10px 0"><a class="btn upl" href="${esc(toThem)}">Email it to ${esc(t.email)}</a><a class="upl" href="${esc(toMe)}">Email it to me</a><button data-act="copyPw" data-v="${esc('Subject: ' + m.subject + '\n\n' + m.body)}">Copy message</button><button data-act="closePw">Done</button></div>
+  <details><summary class="small">See the message</summary><textarea readonly rows="12" style="font-size:15px;margin-top:6px" aria-label="Message">${esc('Subject: ' + m.subject + '\n\n' + m.body)}</textarea></details></div>`;
 }
 function inviteText(inv) {
   const p = S.partners.find(x => x.id === inv.pid) || {}, cs = (S.contacts || []).filter(c => c && c.name);
@@ -464,9 +474,9 @@ async function exportXlsx() {
 // ---------- guides ----------
 const GUIDE_SUP = `<h2>Supervisor guide</h2><p class="small">How to run the portal. Supervisors: Alana Haupert and Jonathan Young, plus anyone added under Manage.</p>
 <h3>Give a partner admin access</h3><ol>
-<li>Open <b>Manage → Partners &amp; admins</b>, click <b>Edit</b> next to the partner (or search for it), type the admin's email and click <b>Assign &amp; draft invite</b>.</li>
-<li>Copy the invite and send it in Outlook or Teams.</li>
-<li>Click <b>Temporary password</b> next to their email, then click again to confirm. Copy the message and send it separately.</li>
+<li>Open <b>Manage → Partners &amp; admins</b> and click <b>Edit</b> next to the partner (or search for it).</li>
+<li>Type the admin's email and click <b>Add admin &amp; create password</b>.</li>
+<li>Click the <b>Email it to</b> button with their address to open a ready-to-send email with the sign-in steps and temporary password, or <b>Email it to me</b> to forward it later.</li>
 <li>When they first sign in, the portal asks them to choose their own password.</li></ol>
 <p>Forgotten password? Click <b>Temporary password</b> again. Their old password stops working right away. To remove an admin, click the × next to their email.</p>
 <h3>Keep the checklist up to date</h3><ul>
@@ -713,6 +723,7 @@ document.addEventListener('focusout', async ev => {
 document.addEventListener('change', async ev => {
   const el = ev.target;
   if (el.id === 'pick') { S.pid = el.value; try { localStorage.setItem('dog-pid', S.pid); } catch (e) { } S.openNote = null; render(); return; }
+  if (el.classList.contains('tdue')) { const v = el.value; if (v && !pd(v)) return; await run(() => updateDoc(doc(db, 'tasks', el.dataset.t), { due: v }), v ? 'Deadline set: ' + fmt(v) : 'Deadline removed'); return; }
   if (el.classList.contains('pcat')) { await run(() => updateDoc(doc(db, 'partners', el.dataset.p), { category: el.value }), 'Moved to ' + el.value); return; }
   if (el.classList.contains('plink')) { const v = el.value.trim(); if (v && !okUrl(v)) { toast('Folder link must start with https://'); return; } await run(() => updateDoc(doc(db, 'partners', el.dataset.p), { ['links.' + el.dataset.t]: v }), 'Folder link saved'); }
 });
@@ -742,7 +753,9 @@ document.addEventListener('submit', async ev => {
   if (f.id === 'fConfirm') { await finishSignIn($('#cfEmail').value.trim().toLowerCase()); return; }
   if (f.classList.contains('inv')) {
     const pid = f.dataset.p, em = f.querySelector('input').value.trim().toLowerCase(); if (!okEmail(em)) { toast('Please enter a valid email address'); return; }
-    if (await run(() => setDoc(doc(db, 'partnerAdmins', pid), { emails: arrayUnion(em) }, { merge: true }))) { S.invite = { pid, email: em }; f.reset(); render(); const { subject, body } = inviteText(S.invite); location.href = `mailto:${em}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`; }
+    const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'Adding…';
+    if (await run(() => setDoc(doc(db, 'partnerAdmins', pid), { emails: arrayUnion(em) }, { merge: true }))) { f.reset(); S.openP = pid; S.invite = null; if (!(await makeTempPw(em, pid, true))) { toast('Admin added, but the password could not be made. Click Temporary password next to them.'); render(); } }
+    btn.disabled = false; btn.textContent = 'Add admin & create password';
     return;
   }
   if (f.id === 'fPost') {

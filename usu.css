@@ -273,3 +273,7 @@ button.link{text-align:left}
 .mpg[hidden],.mp[hidden]{display:none!important}
 .hero.slim{padding-block:28px}.hero.slim h1{margin:0 0 6px}
 #hero:has(.hero.slim){padding-top:26px;padding-bottom:26px}.hero.slim{padding:0;min-height:0}.hero.slim h1{font-size:36px}
+/* past-due alert */
+.lateb{display:inline-flex;align-items:center;gap:5px;color:var(--danger);font:700 13px/1.2 system-ui,sans-serif;text-decoration:none;white-space:nowrap;vertical-align:middle}
+.ptile .lateb{margin-top:6px}
+.tdl{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;margin-top:4px;font-weight:400}.tdl input{width:auto;min-height:36px;padding:4px 8px}

@@ -283,3 +283,14 @@ button.link{text-align:left}
 .mpg h3 span{font:400 15px system-ui,sans-serif;color:var(--gray-darker)}
 .mpg .mp{background:var(--white);border:1px solid var(--gray-light);border-left:5px solid var(--gc);margin-top:10px;padding:10px 14px}
 .mpg .mp.open{background:var(--blue-light)}
+/* Important dates (Social page) */
+.impdates{border-top:6px solid var(--ag)}
+.implist{list-style:none;margin:10px 0 0;padding:0}
+.impd{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:start;padding:12px 0;border-bottom:1px solid var(--gray-light)}
+.impd:last-child{border-bottom:0}
+.impcal{background:var(--aggie);color:var(--white);text-align:center;padding:6px 0 8px;line-height:1.1}
+.impcal b{display:block;color:var(--ag);font:700 13px Roboto,Arial,sans-serif;text-transform:uppercase}.impcal span{font:700 26px Roboto,Arial,sans-serif}
+.impbody p{margin:4px 0 0}
+.impd.past{opacity:.6}
+.imptag{font:700 11px Roboto,Arial,sans-serif;background:var(--blue-light);color:var(--aggie);border-left:3px solid var(--ag);padding:2px 5px;align-self:stretch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:700px){.imptag{display:none}.impd{grid-template-columns:54px minmax(0,1fr)}.impd>.row{grid-column:2}}

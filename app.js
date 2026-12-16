@@ -25,7 +25,7 @@ const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')
 const ago = t => { if (!t) return ''; const d = Math.floor((today() - new Date(new Date(t).setHours(0, 0, 0, 0))) / 864e5); return d <= 0 ? 'Today' : d === 1 ? 'Yesterday' : d + ' days ago'; };
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 4000); };
 
-const S = { forms: {}, openForm: null, tasks: [], partners: [], prog: {}, notes: {}, admins: {}, act: {}, cfg: {}, contacts: [], roles: { supervisors: [] },
+const S = { dates: [], forms: {}, openForm: null, tasks: [], partners: [], prog: {}, notes: {}, admins: {}, act: {}, cfg: {}, contacts: [], roles: { supervisors: [] },
   email: null, uid: null, sup: false, myPids: [], pid: null, filter: 'all', view: 'home', loaded: new Set(), reqs: [], draft: {}, reqSent: false, posts: [], socTab: 'cal', calMonth: null, calDay: null, calMine: false, editPost: null,
   editTask: null, invite: null, confirm: null, openNote: null, linkSent: null, needEmail: false, scope: '', logged: false };
 
@@ -234,6 +234,23 @@ function renderSocial() {
   const tabs = `<div class="soctabs" role="tablist"><button role="tab" aria-selected="${tab === 'cal'}" data-act="socTab" data-v="cal">Posting calendar</button><button role="tab" aria-selected="${tab === 'kit'}" data-act="socTab" data-v="kit">Graphics &amp; sample posts</button></div>`;
   $('#main').innerHTML = tabs + (tab === 'cal' ? calendarHtml() : kitHtml());
 }
+// Important dates: set by supervisors, shown to everyone above the calendar (config/dates)
+function importantDates() {
+  const list = [...S.dates].sort((a, b) => a.date.localeCompare(b.date)), e = S.editDate ? S.dates.find(x => x.id === S.editDate) || {} : {};
+  const rows = list.map(x => { const d = pd(x.date), n = daysTo(x.date), past = n < 0;
+    return `<li class="impd${past ? ' past' : ''}"><div class="impcal" aria-hidden="true"><b>${d ? d.toLocaleDateString(undefined, { month: 'short' }) : ''}</b><span>${d ? d.getDate() : ''}</span></div>
+    <div class="impbody"><b>${esc(x.title)}</b><div class="small">${esc(d ? longDate(d) : '')}${n === 0 ? ' · Today' : n > 0 ? ` · in ${n} day${n === 1 ? '' : 's'}` : ' · Passed'}</div>${x.note ? `<p>${esc(x.note)}</p>` : ''}</div>
+    ${S.sup ? `<div class="row"><button data-act="dateEdit" data-v="${esc(x.id)}">Edit</button><button class="dang" data-act="dateDel" data-v="${esc(x.id)}">${S.confirm === 'd' + x.id ? 'Confirm delete' : 'Delete'}</button></div>` : ''}</li>`; }).join('');
+  const form = S.sup ? `<form id="fDate" class="form" style="margin-top:16px"><label>Date<input name="date" type="date" required value="${esc(e.date || '')}"></label><label>What's happening<input name="title" required maxlength="80" placeholder="Example: Giving pages go live" value="${esc(e.title || '')}"></label>
+    <label class="full">Details (optional)<input name="note" maxlength="240" value="${esc(e.note || '')}"></label><div class="full row"><button class="pri">${S.editDate ? 'Save changes' : 'Add date'}</button>${S.editDate ? '<button type="button" data-act="dateCancel">Cancel</button>' : ''}</div></form>` : '';
+  return `<section class="card impdates"><h2>Important dates</h2>${rows ? `<ul class="implist">${rows}</ul>` : '<p class="small" style="margin:6px 0 0">Dates coming soon. Check back here for deadlines and key campaign dates.</p>'}${form}</section>`;
+}
+async function saveDate(f) {
+  const g = k => f.elements[k].value.trim(), d = { id: S.editDate || nid('d'), date: g('date'), title: g('title'), note: g('note') };
+  if (!pd(d.date) || !d.title) { toast('Please add a date and what is happening'); return; }
+  const list = [...S.dates.filter(x => x.id !== d.id), d];
+  if (await run(() => setDoc(doc(db, 'config', 'dates'), { list }), S.editDate ? 'Date updated' : 'Date added')) { S.editDate = null; f.reset(); render(); }
+}
 function calendarHtml() {
   const ev = pd(S.cfg.date), evName = esc(S.cfg.name || 'A Day of Giving');
   const start = ev ? new Date(ev.getFullYear(), ev.getMonth(), ev.getDate() - 60) : null;
@@ -245,7 +262,7 @@ function calendarHtml() {
   <p>Everyone can see when other partners are posting, so you can share each other's posts and keep the whole campus visible. More than one partner can post on the same day: just add yours to that date.</p>
   ${ev ? `<p class="calkey"><span class="k win"></span>60-day planning window · <span class="k ev"></span>${evName}, ${esc(fmt(S.cfg.date))}</p>` : '<p class="calkey">The event date has not been set yet. Supervisors can set it under Manage.</p>'}
   ${calOK() ? `<div class="calstats"><div><b>${S.posts.length}</b>posts planned</div><div><b>${planned}</b>of ${S.partners.length} partners have a plan</div>${ev ? `<div><b>${Math.max(0, daysTo(ymd(start)))}</b>days until the 60-day window opens</div>` : ''}</div>` : ''}</section>`;
-  if (!calOK()) return intro + `<section class="card row" style="justify-content:space-between"><div><h2>See the shared calendar</h2><p class="small" style="margin:4px 0 0">Sign in with your USU email to see every partner's planned posts and add your own.</p></div>${S.email ? '' : '<button class="pri" data-act="signin">Sign in</button>'}</section>`;
+  if (!calOK()) return intro + importantDates() + `<section class="card row" style="justify-content:space-between"><div><h2>See the shared calendar</h2><p class="small" style="margin:4px 0 0">Sign in with your USU email to see every partner's planned posts and add your own.</p></div>${S.email ? '' : '<button class="pri" data-act="signin">Sign in</button>'}</section>`;
   const cur = S.calMonth || (start && daysTo(ymd(start)) > 0 ? ymd(start).slice(0, 7) : ymd(new Date()).slice(0, 7));
   S.calMonthShown = cur;
   const [y, m] = cur.split('-').map(Number), first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate(), lead = first.getDay();
@@ -257,14 +274,14 @@ function calendarHtml() {
   for (let d = 1; d <= days; d++) {
     const ds = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`, ps = byDate[ds] || [];
     const cls = ['cday', inWin(ds) ? 'win' : '', ev && ds === ymd(ev) ? 'ev' : '', ds === todayS ? 'today' : '', ds === S.calDay ? 'sel' : ''].join(' ');
-    cells += `<button class="${cls}" data-act="calDay" data-v="${ds}" aria-label="${esc(longDate(pd(ds)))}: ${ps.length} post${ps.length === 1 ? '' : 's'}${ev && ds === ymd(ev) ? ', ' + evName : ''}" aria-pressed="${ds === S.calDay}"><span class="dn">${d}</span>${ev && ds === ymd(ev) ? '<span class="evtag">Day of Giving</span>' : ''}${ps.slice(0, 3).map(p => `<span class="chip c${catIdx(p.pid)}">${esc(pName(p.pid))}</span>`).join('')}${ps.length > 3 ? `<span class="more">+${ps.length - 3} more</span>` : ''}${ps.length ? `<span class="cnt">${ps.length}</span>` : ''}</button>`;
+    cells += `<button class="${cls}" data-act="calDay" data-v="${ds}" aria-label="${esc(longDate(pd(ds)))}: ${ps.length} post${ps.length === 1 ? '' : 's'}${ev && ds === ymd(ev) ? ', ' + evName : ''}" aria-pressed="${ds === S.calDay}"><span class="dn">${d}</span>${ev && ds === ymd(ev) ? '<span class="evtag">Day of Giving</span>' : ''}${S.dates.filter(x => x.date === ds).map(x => `<span class="imptag">${esc(x.title)}</span>`).join('')}${ps.slice(0, 3).map(p => `<span class="chip c${catIdx(p.pid)}">${esc(pName(p.pid))}</span>`).join('')}${ps.length > 3 ? `<span class="more">+${ps.length - 3} more</span>` : ''}${ps.length ? `<span class="cnt">${ps.length}</span>` : ''}</button>`;
   }
   const mName = first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
   const head = `<div class="calbar"><div class="row"><button data-act="calMove" data-v="-1" aria-label="Previous month">‹</button><h2 aria-live="polite">${esc(mName)}</h2><button data-act="calMove" data-v="1" aria-label="Next month">›</button></div>
   <div class="row"><button data-act="calJump" data-v="today">This month</button>${ev ? '<button data-act="calJump" data-v="window">60 days out</button><button data-act="calJump" data-v="event">Day of Giving</button>' : ''}${S.myPids.length ? `<button data-act="calMine" aria-pressed="${!!S.calMine}">${S.calMine ? 'Showing my partner' : 'Showing all partners'}</button>` : ''}</div></div>`;
   const legend = `<p class="legend">${CATS.map((c, i) => `<span><span class="chip c${i}">${esc(c)}</span></span>`).join('')}</p>`;
   const grid = `<div class="calgrid" role="grid">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(w => `<div class="wd" role="columnheader">${w}</div>`).join('')}${cells}</div>`;
-  return intro + `<section class="card">${head}${legend}${grid}</section>` + dayPanel(byDate) + upcoming(posts);
+  return intro + importantDates() + `<section class="card">${head}${legend}${grid}</section>` + dayPanel(byDate) + upcoming(posts);
 }
 function dayPanel(byDate) {
   const ds = S.calDay; if (!ds) return `<section class="card"><p class="small" style="margin:0">Choose a day on the calendar to see its posts${postable().length ? ' or add one' : ''}.</p></section>`;
@@ -483,7 +500,7 @@ const GUIDE_SUP = `<h2>Supervisor guide</h2><p class="small">How to run the port
 <li><b>Manage → Checklist tasks</b> adds a task to every partner's checklist. <b>Edit</b> changes the wording, phase, due date or upload link.</li>
 <li>Use the arrows to change the order. Deleting a task removes it for everyone.</li>
 <li><b>Manage → Settings</b> sets the event date, which drives the countdown, the 60-day planning window and the sample posts.</li>
-<li>Each partner can have its own Box folder link: click <b>Edit</b> next to it under <b>Partners &amp; admins</b>.</li><li><b>Manage → Partners &amp; admins</b> adds a new partner or deletes one (with its progress and answers).</li></ul>
+<li>Each partner can have its own Box folder link: click <b>Edit</b> next to it under <b>Partners &amp; admins</b>.</li><li>Add deadlines and key campaign dates under <b>Social → Important dates</b>. Everyone sees them above the posting calendar.</li><li><b>Manage → Partners &amp; admins</b> adds a new partner or deletes one (with its progress and answers).</li></ul>
 <h3>Follow up with partners</h3><ul>
 <li><b>All partners</b> shows each partner's percent done and overdue tasks.</li>
 <li><b>Activity</b> shows which admins haven't visited in 14+ days or never signed in. Reach out to them first.</li>
@@ -690,7 +707,7 @@ const nid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(
 document.addEventListener('click', async ev => {
   const b = ev.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, t = b.dataset.t, pid = b.dataset.p, v = b.dataset.v;
   if (a !== 'delPicked') S.delPick = null;
-  if (a !== 'tempPw' && a !== 'delTask' && a !== 'delPartner' && a !== 'delPicked' && a !== 'reqDel' && a !== 'postDel') S.confirm = null;
+  if (a !== 'tempPw' && a !== 'delTask' && a !== 'delPartner' && a !== 'delPicked' && a !== 'reqDel' && a !== 'postDel' && a !== 'dateDel') S.confirm = null;
   if (a === 'skip') { $('#main').focus(); $('#main').scrollIntoView(); }
   else if (a === 'signin') { S.linkSent = null; location.hash = 'signin'; }
   else if (a === 'resend') { S.linkSent = null; render(); }
@@ -722,6 +739,9 @@ document.addEventListener('click', async ev => {
   else if (a === 'closeInvite') { S.invite = null; render(); }
   else if (a === 'mTab') { S.mTab = v; S.openP = null; render(); }
   else if (a === 'openP') { S.openP = S.openP === pid ? null : pid; if (S.openP !== pid && S.invite && S.invite.pid === pid) S.invite = null; if (S.openP !== pid && S.tempPw && S.tempPw.where === pid) S.tempPw = null; render(); }
+  else if (a === 'dateEdit') { S.editDate = v; render(); document.querySelector('#fDate [name=title]')?.focus(); }
+  else if (a === 'dateCancel') { S.editDate = null; render(); }
+  else if (a === 'dateDel') { if (S.confirm !== 'd' + v) { S.confirm = 'd' + v; render(); return; } S.confirm = null; await run(() => setDoc(doc(db, 'config', 'dates'), { list: S.dates.filter(x => x.id !== v) }), 'Date deleted'); }
   else if (a === 'socTab') { S.socTab = v; render(); }
   else if (a === 'calMove') { const [y, m] = (S.calMonthShown || ymd(new Date()).slice(0, 7)).split('-').map(Number), d = new Date(y, m - 1 + Number(v), 1); S.calMonth = ymd(d).slice(0, 7); render(); }
   else if (a === 'calJump') { const ev = pd(S.cfg.date); S.calMonth = v === 'today' || !ev ? ymd(new Date()).slice(0, 7) : v === 'event' ? ymd(ev).slice(0, 7) : ymd(new Date(ev.getFullYear(), ev.getMonth(), ev.getDate() - 60)).slice(0, 7); render(); }
@@ -802,6 +822,7 @@ document.addEventListener('submit', async ev => {
   if (f.classList.contains('tfform')) { const btn = f.querySelector('button.pri'); btn.disabled = true; await saveForm(S.pid, f.dataset.t); btn.disabled = false; return; }
   if (f.id === 'fSup') { const em = $('#supEmail').value.trim().toLowerCase(); if (!okEmail(em)) { toast('Please enter a valid email address'); return; } if (await run(() => setDoc(doc(db, 'config', 'roles'), { supervisors: arrayUnion(em) }, { merge: true }), 'Supervisor added')) f.reset(); }
   if (f.id === 'fRestart') { const btn = f.querySelector('button'); btn.disabled = true; await restartPortal(f); btn.disabled = false; return; }
+  if (f.id === 'fDate') { await saveDate(f); return; }
   if (f.id === 'fAlerts') { const to = $('#alertTo').value.trim().toLowerCase(); if (to && !okEmail(to)) { toast('Please enter a valid email address'); return; } await run(() => setDoc(doc(db, 'config', 'alerts'), { to }), to ? 'Alerts will go to ' + to : 'Alerts turned off'); return; }
   if (f.id === 'fContacts') {
     const list = [0, 1, 2].map(i => ({ name: $('#cn' + i).value.trim(), role: $('#cr' + i).value.trim(), email: $('#ce' + i).value.trim(), phone: $('#cp' + i).value.trim() })).filter(c => c.name);
@@ -827,6 +848,7 @@ onSnapshot(collection(db, 'tasks'), s => { S.tasks = docsOf(s); if (S.editTask &
 onSnapshot(collection(db, 'partners'), s => { S.partners = docsOf(s); loaded('partners'); }, failed);
 onSnapshot(collection(db, 'progress'), s => { const o = {}; s.docs.forEach(d => { o[d.id] = d.data().items || {}; }); S.prog = o; loaded('progress'); }, failed);
 onSnapshot(doc(db, 'config', 'event'), s => { S.cfg = s.exists() ? s.data() : {}; render(); }, failed);
+onSnapshot(doc(db, 'config', 'dates'), s => { S.dates = s.exists() ? (s.data().list || []).filter(x => x && x.id && x.date) : []; render(); }, failed);
 onSnapshot(doc(db, 'config', 'alerts'), s => { S.alerts = s.exists() ? s.data() : {}; render(); }, failed);
 onSnapshot(doc(db, 'config', 'contacts'), s => { S.contacts = s.exists() ? (s.data().list || []) : []; render(); }, failed);
 onSnapshot(doc(db, 'config', 'roles'), s => { S.roles = s.exists() ? s.data() : { supervisors: [] }; S.rolesLoaded = true; setupScoped(); }, failed);

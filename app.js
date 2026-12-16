@@ -24,7 +24,7 @@ const ago = t => { if (!t) return ''; const d = Math.floor((today() - new Date(n
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 4000); };
 
 const S = { tasks: [], partners: [], prog: {}, notes: {}, admins: {}, act: {}, cfg: {}, contacts: [], roles: { supervisors: [] },
-  email: null, uid: null, sup: false, myPids: [], pid: null, filter: 'all', view: 'home', loaded: new Set(), reqs: [], draft: {}, reqSent: false,
+  email: null, uid: null, sup: false, myPids: [], pid: null, filter: 'all', view: 'home', loaded: new Set(), reqs: [], draft: {}, reqSent: false, posts: [], socTab: 'cal', calMonth: null, calDay: null, calMine: false, editPost: null,
   editTask: null, invite: null, confirm: null, openNote: null, linkSent: null, needEmail: false, scope: '', logged: false };
 
 // ---------- setup ----------
@@ -58,11 +58,11 @@ const supList = () => [...new Set([...FOUNDERS, ...((S.roles.supervisors) || [])
 
 // ---------- render ----------
 function render() {
-  const views = S.sup ? ['home', 'checklist', 'overview', 'activity', 'requests', 'manage'] : ['home', 'checklist'];
+  const views = S.sup ? ['home', 'checklist', 'social', 'overview', 'activity', 'requests', 'manage'] : ['home', 'checklist', 'social'];
   if (S.view === 'signin' && S.email) S.view = 'home';
   if (S.view !== 'signin' && !views.includes(S.view)) S.view = 'home';
   const newReqs = S.reqs.filter(r => r.status === 'new').length;
-  const labels = { requests: 'Requests' + (newReqs ? ` (${newReqs})` : ''), home: 'Home', checklist: S.myPids.length && !S.sup ? 'My checklist' : 'Partner pages', overview: 'All partners', activity: 'Activity', manage: 'Manage' };
+  const labels = { social: 'Social', requests: 'Requests' + (newReqs ? ` (${newReqs})` : ''), home: 'Home', checklist: S.myPids.length && !S.sup ? 'My checklist' : 'Partner pages', overview: 'All partners', activity: 'Activity', manage: 'Manage' };
   $('#nav').innerHTML = views.map(v => `<a href="#${v}"${v === S.view ? ' aria-current="page"' : ''}>${labels[v]}</a>`).join('');
   $('#who').textContent = S.email ? S.email + ' · ' + roleName() : '';
   $('#authBtns').innerHTML = S.email ? '<button data-act="signout">Sign out</button>' : '<button data-act="signin">Sign in</button>';
@@ -76,7 +76,7 @@ function render() {
   const ae = document.activeElement;
   if (ae && $('#main').contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !ae.readOnly) { S.dirty = true; return; }
   S.dirty = false;
-  ({ home: renderHome, checklist: renderList, overview: renderOverview, activity: renderActivity, manage: renderManage, requests: renderRequests })[S.view]();
+  ({ home: renderHome, checklist: renderList, overview: renderOverview, activity: renderActivity, manage: renderManage, requests: renderRequests, social: renderSocial })[S.view]();
 }
 function countdown() {
   const d = daysTo(S.cfg.date), name = `<span class="nw">${esc(S.cfg.name || 'A Day of Giving')}</span>`;
@@ -94,9 +94,10 @@ function renderHero() {
     <div class="hcount">${countdown()}</div></div></div>`;
     return;
   }
+  if (S.view === 'social') { h.innerHTML = `<div class="hero"><div><h1>Social media</h1><p>Plan your posts together, and grab official A Day of Giving graphics and sample posts.</p></div><div>${countdown()}</div></div>`; return; }
   if (S.view !== 'checklist') {
     const pct = sum(S.partners);
-    const title = { manage: 'Manage the portal', activity: 'Admin activity', overview: 'Campus readiness', signin: 'Sign in', requests: 'Contact requests' }[S.view] || 'USU <span class="nw">A Day of Giving:</span> Partner Portal';
+    const title = { manage: 'Manage the portal', activity: 'Admin activity', overview: 'Campus readiness', signin: 'Sign in', requests: 'Contact requests', social: 'Social media' }[S.view] || 'USU <span class="nw">A Day of Giving:</span> Partner Portal';
     const logo = S.view === 'home' ? '<img class="hlogo" src="images/aday-white.png" width="950" height="656" alt="A Day of Giving logo">' : '';
     h.innerHTML = `<div class="hero${S.view === 'home' ? ' home' : ''}"><div class="titlerow">${logo}<div><h1>${title}</h1><p>${S.partners.length} campus partner${S.partners.length === 1 ? '' : 's'} · ${S.tasks.length} task${S.tasks.length === 1 ? '' : 's'} each${S.view === 'home' ? ' · <a href="#contact" style="color:#fff">Contact the team</a>' : ''}</p></div></div><div>${countdown()}</div></div>
     <div class="overall"><div class="big">${pct}%<small>of all partner tasks complete</small></div><div class="meter"><i style="width:${pct}%"></i></div></div>
@@ -198,6 +199,108 @@ function renderRequests() {
     <div class="row">${okEmail(r.email) ? `<a class="upl" href="${esc(mail)}">Reply by email</a>` : ''}<button data-act="reqDone" data-v="${esc(r.id)}">${r.status === 'new' ? 'Mark handled' : 'Mark new'}</button><button class="dang" data-act="reqDel" data-v="${esc(r.id)}">${S.confirm === 'r' + r.id ? 'Confirm delete' : 'Delete'}</button></div></div>
     <p class="reqmsg">${esc(r.message)}</p></section>`; }).join('') || '<p class="empty">No requests yet.</p>'}`;
 }
+// ---------- social: shared posting calendar + campaign toolkit ----------
+const PLATFORMS = ['Instagram', 'Facebook', 'LinkedIn', 'X (Twitter)', 'TikTok', 'Threads', 'YouTube', 'Email', 'Other'];
+const PSTAT = ['Idea', 'Drafted', 'Scheduled', 'Posted'];
+const calOK = () => S.sup || /@usu\.edu$/.test(S.email || '');
+const canPost = pid => !!S.email && (S.sup || S.myPids.includes(pid));
+const postable = () => S.sup ? [...S.partners].sort(byName) : myPartners();
+const longDate = d => d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+const pName = pid => (S.partners.find(p => p.id === pid) || {}).name || 'Unknown partner';
+const catIdx = pid => Math.max(0, CATS.indexOf(catOf(S.partners.find(p => p.id === pid) || {})));
+const ADOG = 'https://www.usu.edu/adayofgiving/';
+function renderSocial() {
+  const tab = S.socTab === 'kit' ? 'kit' : 'cal';
+  const tabs = `<div class="soctabs" role="tablist"><button role="tab" aria-selected="${tab === 'cal'}" data-act="socTab" data-v="cal">Posting calendar</button><button role="tab" aria-selected="${tab === 'kit'}" data-act="socTab" data-v="kit">Graphics &amp; sample posts</button></div>`;
+  $('#main').innerHTML = tabs + (tab === 'cal' ? calendarHtml() : kitHtml());
+}
+function calendarHtml() {
+  const ev = pd(S.cfg.date), evName = esc(S.cfg.name || 'A Day of Giving');
+  const start = ev ? new Date(ev.getFullYear(), ev.getMonth(), ev.getDate() - 60) : null;
+  const inWin = ds => ev && ds >= ymd(start) && ds <= ymd(ev);
+  const posts = S.calMine && S.myPids.length ? S.posts.filter(p => S.myPids.includes(p.pid)) : S.posts;
+  const planned = new Set(S.posts.map(p => p.pid)).size;
+  const intro = `<section class="calintro"><h2>Plan your posts 60 days out</h2>
+  <p>The partners with the strongest Day of Giving results start early. Build your social media plan beginning <b>60 days before ${evName}</b>${ev ? `, on <b>${esc(longDate(start))}</b>` : ''}, and add every post to this shared calendar: save-the-dates, student and faculty stories, matching-gift announcements, day-of reminders and thank-yous.</p>
+  <p>Everyone can see when other partners are posting, so you can share each other's posts and keep the whole campus visible. More than one partner can post on the same day: just add yours to that date.</p>
+  ${ev ? `<p class="calkey"><span class="k win"></span>60-day planning window · <span class="k ev"></span>${evName}, ${esc(fmt(S.cfg.date))}</p>` : '<p class="calkey">The event date has not been set yet. Supervisors can set it under Manage.</p>'}
+  ${calOK() ? `<div class="calstats"><div><b>${S.posts.length}</b>posts planned</div><div><b>${planned}</b>of ${S.partners.length} partners have a plan</div>${ev ? `<div><b>${Math.max(0, daysTo(ymd(start)))}</b>days until the 60-day window opens</div>` : ''}</div>` : ''}</section>`;
+  if (!calOK()) return intro + `<section class="card row" style="justify-content:space-between"><div><h2>See the shared calendar</h2><p class="small" style="margin:4px 0 0">Sign in with your USU email to see every partner's planned posts and add your own.</p></div>${S.email ? '' : '<button class="pri" data-act="signin">Sign in</button>'}</section>`;
+  const cur = S.calMonth || (start && daysTo(ymd(start)) > 0 ? ymd(start).slice(0, 7) : ymd(new Date()).slice(0, 7));
+  S.calMonthShown = cur;
+  const [y, m] = cur.split('-').map(Number), first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate(), lead = first.getDay();
+  const byDate = {}; for (const p of posts) (byDate[p.date] = byDate[p.date] || []).push(p);
+  for (const k in byDate) byDate[k].sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
+  const todayS = ymd(new Date());
+  let cells = '';
+  for (let i = 0; i < lead; i++) cells += '<div class="cday out" aria-hidden="true"></div>';
+  for (let d = 1; d <= days; d++) {
+    const ds = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`, ps = byDate[ds] || [];
+    const cls = ['cday', inWin(ds) ? 'win' : '', ev && ds === ymd(ev) ? 'ev' : '', ds === todayS ? 'today' : '', ds === S.calDay ? 'sel' : ''].join(' ');
+    cells += `<button class="${cls}" data-act="calDay" data-v="${ds}" aria-label="${esc(longDate(pd(ds)))}: ${ps.length} post${ps.length === 1 ? '' : 's'}${ev && ds === ymd(ev) ? ', ' + evName : ''}" aria-pressed="${ds === S.calDay}"><span class="dn">${d}</span>${ev && ds === ymd(ev) ? '<span class="evtag">Day of Giving</span>' : ''}${ps.slice(0, 3).map(p => `<span class="chip c${catIdx(p.pid)}">${esc(pName(p.pid))}</span>`).join('')}${ps.length > 3 ? `<span class="more">+${ps.length - 3} more</span>` : ''}${ps.length ? `<span class="cnt">${ps.length}</span>` : ''}</button>`;
+  }
+  const mName = first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  const head = `<div class="calbar"><div class="row"><button data-act="calMove" data-v="-1" aria-label="Previous month">‹</button><h2 aria-live="polite">${esc(mName)}</h2><button data-act="calMove" data-v="1" aria-label="Next month">›</button></div>
+  <div class="row"><button data-act="calJump" data-v="today">This month</button>${ev ? '<button data-act="calJump" data-v="window">60 days out</button><button data-act="calJump" data-v="event">Day of Giving</button>' : ''}${S.myPids.length ? `<button data-act="calMine" aria-pressed="${!!S.calMine}">${S.calMine ? 'Showing my partner' : 'Showing all partners'}</button>` : ''}</div></div>`;
+  const legend = `<p class="legend">${CATS.map((c, i) => `<span><span class="chip c${i}">${esc(c)}</span></span>`).join('')}</p>`;
+  const grid = `<div class="calgrid" role="grid">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(w => `<div class="wd" role="columnheader">${w}</div>`).join('')}${cells}</div>`;
+  return intro + `<section class="card">${head}${legend}${grid}</section>` + dayPanel(byDate) + upcoming(posts);
+}
+function dayPanel(byDate) {
+  const ds = S.calDay; if (!ds) return `<section class="card"><p class="small" style="margin:0">Choose a day on the calendar to see its posts${postable().length ? ' or add one' : ''}.</p></section>`;
+  const ps = byDate[ds] || [], e = S.editPost ? S.posts.find(p => p.id === S.editPost) : null, mine = postable();
+  const list = ps.map(postRow).join('') || '<p class="small">No posts planned for this day yet.</p>';
+  const form = mine.length ? `<form id="fPost" class="form postform"><h3 class="full">${e ? 'Edit post' : 'Add a post on this day'}</h3>
+    <label>Partner<select id="poPid">${mine.map(p => `<option value="${esc(p.id)}"${(e ? e.pid : (S.calMine || !S.sup ? S.myPids[0] : S.myPids[0])) === p.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+    <label>Date<input id="poDate" type="date" required value="${esc(e ? e.date : ds)}"></label>
+    <label>Platform<select id="poPlat">${PLATFORMS.map(x => `<option${(e ? e.platform : 'Instagram') === x ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
+    <label>Time (optional)<input id="poTime" type="time" value="${esc(e ? e.time || '' : '')}"></label>
+    <label>Status<select id="poStat">${PSTAT.map(x => `<option${(e ? e.status : 'Idea') === x ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
+    <label class="full">What's the post about?<textarea id="poText" required maxlength="500" placeholder="Example: Student spotlight video for the scholarship fund, with a link to our giving page">${esc(e ? e.text : '')}</textarea></label>
+    <div class="full row"><button class="pri">${e ? 'Save changes' : 'Add to calendar'}</button>${e ? '<button type="button" data-act="postCancel">Cancel</button>' : ''}</div></form>`
+    : `<p class="small">Only assigned partner admins can add posts. Contact the Annual Giving team if you need access.</p>`;
+  return `<section class="card" id="dayPanel" tabindex="-1"><h2 class="gh">${esc(longDate(pd(ds)))}<span>${ps.length} post${ps.length === 1 ? '' : 's'} planned</span></h2>${list}${form}</section>`;
+}
+function postRow(p) {
+  const ed = canPost(p.pid);
+  return `<div class="post c${catIdx(p.pid)}"><div class="row" style="justify-content:space-between;align-items:start"><div><b>${esc(pName(p.pid))}</b><div class="small">${esc(p.platform)}${p.time ? ' · ' + esc(new Date('1970-01-01T' + p.time).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })) : ''} · <span class="pstat s-${esc(p.status.toLowerCase())}">${esc(p.status)}</span></div></div>
+  ${ed ? `<div class="row"><button data-act="postEdit" data-v="${esc(p.id)}">Edit</button><button class="dang" data-act="postDel" data-v="${esc(p.id)}">${S.confirm === 'q' + p.id ? 'Confirm delete' : 'Delete'}</button></div>` : ''}</div><p>${esc(p.text)}</p></div>`;
+}
+function upcoming(posts) {
+  const t = ymd(new Date()), up = posts.filter(p => p.date >= t).sort((a, b) => a.date.localeCompare(b.date) || (a.time || '99').localeCompare(b.time || '99')).slice(0, 40);
+  if (!up.length) return '';
+  let last = '', out = '';
+  for (const p of up) { if (p.date !== last) { out += `<h3 class="update">${esc(longDate(pd(p.date)))}</h3>`; last = p.date; } out += postRow(p); }
+  return `<section class="card"><h2 class="gh">Coming up<span>Next ${up.length} planned post${up.length === 1 ? '' : 's'}</span></h2>${out}</section>`;
+}
+function kitHtml() {
+  const evd = pd(S.cfg.date), dShort = evd ? evd.toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) : '[date]';
+  const dOrd = evd ? dShort + (n => n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th')(evd.getDate()) : '[date]';
+  const img = (dir, files, w, h, label) => `<div class="kitgrid">${files.map(([f, alt]) => `<figure><a href="${ADOG}images/${dir}/${f}" target="_blank" rel="noopener"><img src="${ADOG}images/${dir}/${f}" alt="${esc(alt)}" loading="lazy"${w ? ` width="${w}" height="${h}"` : ''}></a><figcaption><a href="${ADOG}images/${dir}/${f}" target="_blank" rel="noopener">Open full size${label ? ' · ' + label : ''}</a></figcaption></figure>`).join('')}</div>`;
+  const save = '<p class="kithint">Open an image full size, then right-click (or press and hold on a phone) and choose "Save image as."</p>';
+  const socials = [['Instagram', 'https://www.instagram.com/utahstatealumni/', 'Instagram-Logo.jpg'], ['Facebook', 'https://www.facebook.com/UtahStateAlumni', 'Facebook-Logo.jpg'], ['Twitter', 'https://twitter.com/UtahStateAlumni', 'Twitter-Logo.jpg'], ['LinkedIn', 'https://www.linkedin.com/company/usualumni/', 'LinkedIn-Logo.jpg']];
+  const sample = [
+    ['The journey starts TODAY! 🚗💙', `Join me on ${dOrd} for A Day of Giving and help fuel the road to student success. Visit adayofgiving.usu.edu #adayofgiving #24hrs2give`],
+    ['One road. One destination. One Aggie family.', 'Every mile we travel together makes a difference. Give today at adayofgiving.usu.edu #adayofgiving #24hrs2give'],
+    ['24 hours. One unforgettable road trip.', 'Let’s see how far Aggies can go together. Give now at adayofgiving.usu.edu #adayofgiving #24hrs2give'],
+    [`Today's the day—${dShort}!`, 'Buckle up and help us drive student success forward. I’m in. Are you? 🚗 adayofgiving.usu.edu #adayofgiving #24hrs2give'],
+    ['', "I gave because [insert reason]. There's still time to hop in and help fuel the next generation of Aggies! adayofgiving.usu.edu #adayofgiving #24hrs2give"],
+    ["We've got 24 hours to hit the road together.", 'Every gift helps move students one mile closer to success. Give today at adayofgiving.usu.edu #adayofgiving #24hrs2give'],
+    ["Don't miss the departure!", `${dOrd} is your chance to help drive the future of Utah State. Every gift keeps us moving forward. adayofgiving.usu.edu #adayofgiving #24hrs2give`]];
+  const trio = [['oldmain_pres', 'Old Main with the A Day of Giving campaign graphic'], ['pres_point', 'USU president pointing, A Day of Giving campaign graphic'], ['scooter_original', 'Scooter graphic for A Day of Giving']];
+  return `<section class="kitsec"><h2>Get involved</h2><p>Use the resources below to help demonstrate your Aggie pride and spread the word about A Day of Giving — 24 Hours of USU Giving. Every <b>#adayofgiving #24hrs2give</b> post and email you share leading up to and on A Day of Giving will contribute to the success of the day.</p>
+  <div class="socials">${socials.map(([n, u, f]) => `<a href="${u}" target="_blank" rel="noopener"><img src="${ADOG}images/${f}" alt="" loading="lazy"><b>${n}</b></a>`).join('')}</div></section>
+  <section class="kitsec"><h2>Official campaign graphic</h2>${save}${img('2026', [['ADOG2026.png', 'A Day of Giving 2026 campaign graphic']], 0, 0, '')}${img('2023', [['aday_blue_no_year.png', 'A Day of Giving logo, blue'], ['aday_lightblue_no_year.png', 'A Day of Giving logo, light blue'], ['aday_fullcolor_no_year.png', 'A Day of Giving logo, full color'], ['aday_white_no_year.png', 'A Day of Giving logo, white']], 0, 0, '').replace('class="kitgrid"', 'class="kitgrid logos"')}</section>
+  <section class="kitsec"><h2>Instagram, Facebook and Twitter</h2>${save}${img('2026', trio.map(([f, a]) => [f + '_1080x1080.jpg', a + ', square']), 1080, 1080, '1080 × 1080')}</section>
+  <section class="kitsec"><h2>Instagram posts</h2>${save}${img('2026', trio.map(([f, a]) => [f + '_1080x1440.jpg', a + ', portrait']), 1080, 1440, '1080 × 1440')}</section>
+  <section class="kitsec"><h2>Instagram story</h2>${save}${img('2026', trio.map(([f, a]) => [f + '_1080x1920.jpg', a + ', story']), 1080, 1920, '1080 × 1920').replace('class="kitgrid"', 'class="kitgrid story"')}</section>
+  <section class="kitsec"><h2>Profile banner image</h2><p class="kithint">Show your Aggie pride on A Day of Giving by changing your cover photo on Facebook and Twitter.</p>${img('2026', [['Profile_banner_1.png', 'A Day of Giving profile banner 1'], ['Profile_banner_2.png', 'A Day of Giving profile banner 2']], 0, 0, '').replace('class="kitgrid"', 'class="kitgrid wide"')}</section>
+  <section class="kitsec"><h2>Donor badge</h2>${save}${img('2026', [['ADOG_Social_Badge_26.png', 'A Day of Giving donor badge']], 0, 0, '').replace('class="kitgrid"', 'class="kitgrid one"')}</section>
+  <section class="kitsec"><h2>Printables</h2><p class="kithint">Open full size, save, and print these.</p>${img('2026', [['ADOG_Color_Page_26.png', 'A Day of Giving coloring page'], ['adog_poster_26_md.jpg', 'A Day of Giving poster']], 0, 0, '')}${img('2025', [['I-Made-A-Gift-ADOG-25.png', 'I made a gift sign for A Day of Giving']], 0, 0, '')}</section>
+  <section class="kitsec"><h2>Sample social media posts</h2><p class="kithint">Copy a post, then add your own photo and giving page link.${evd ? '' : ' Dates show as [date] until the event date is set.'}</p>
+  <div class="samples">${sample.map(([h, b], i) => { const t = (h ? h + ' ' : '') + b; return `<div class="sample"><p>${h ? `<b>${esc(h)}</b> ` : ''}${esc(b)}</p><button class="cp" data-act="copy" data-v="${esc(t)}" aria-label="Copy sample post ${i + 1}">Copy</button></div>`; }).join('')}</div></section>
+  <section class="kitsec"><h2>Toolkit for USU staff</h2><p><a class="btn" href="${ADOG}files/Staff_A_Day_of_Giving_Toolkit_2026.pdf" target="_blank" rel="noopener">Download Social Media Toolkit (PDF)</a></p></section>`;
+}
 function renderOverview() {
   if (!S.partners.length) { $('#main').innerHTML = '<div class="empty"><h2>No partners yet</h2><a href="#manage">Add partners under Manage</a></div>'; return; }
   $('#main').innerHTML = catGroups(S.partners).map(g => {
@@ -298,7 +401,7 @@ const nid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(
 // ---------- events ----------
 document.addEventListener('click', async ev => {
   const b = ev.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, t = b.dataset.t, pid = b.dataset.p, v = b.dataset.v;
-  if (a !== 'delTask' && a !== 'delPartner' && a !== 'reqDel') S.confirm = null;
+  if (a !== 'delTask' && a !== 'delPartner' && a !== 'reqDel' && a !== 'postDel') S.confirm = null;
   if (a === 'skip') { $('#main').focus(); $('#main').scrollIntoView(); }
   else if (a === 'signin') { S.linkSent = null; location.hash = 'signin'; }
   else if (a === 'resend') { S.linkSent = null; render(); }
@@ -318,6 +421,14 @@ document.addEventListener('click', async ev => {
   else if (a === 'rmSup') await run(() => setDoc(doc(db, 'config', 'roles'), { supervisors: arrayRemove(v) }, { merge: true }), 'Supervisor removed');
   else if (a === 'copyInvite') { const { subject, body } = inviteText(S.invite); try { await navigator.clipboard.writeText('Subject: ' + subject + '\n\n' + body); toast('Invite copied'); } catch (e) { toast('Copy not available; select the message text instead'); } }
   else if (a === 'closeInvite') { S.invite = null; render(); }
+  else if (a === 'socTab') { S.socTab = v; render(); }
+  else if (a === 'calMove') { const [y, m] = (S.calMonthShown || ymd(new Date()).slice(0, 7)).split('-').map(Number), d = new Date(y, m - 1 + Number(v), 1); S.calMonth = ymd(d).slice(0, 7); render(); }
+  else if (a === 'calJump') { const ev = pd(S.cfg.date); S.calMonth = v === 'today' || !ev ? ymd(new Date()).slice(0, 7) : v === 'event' ? ymd(ev).slice(0, 7) : ymd(new Date(ev.getFullYear(), ev.getMonth(), ev.getDate() - 60)).slice(0, 7); render(); }
+  else if (a === 'calMine') { S.calMine = !S.calMine; render(); }
+  else if (a === 'calDay') { S.calDay = v; S.editPost = null; render(); document.getElementById('dayPanel')?.focus(); document.getElementById('dayPanel')?.scrollIntoView({ block: 'start' }); }
+  else if (a === 'postEdit') { const p = S.posts.find(x => x.id === v); if (p) { S.editPost = v; S.calDay = p.date; render(); document.getElementById('poText')?.focus(); } }
+  else if (a === 'postCancel') { S.editPost = null; render(); }
+  else if (a === 'postDel') { if (S.confirm !== 'q' + v) { S.confirm = 'q' + v; render(); return; } S.confirm = null; await run(() => deleteDoc(doc(db, 'posts', v)), 'Post deleted'); }
   else if (a === 'reqAgain') { S.reqSent = false; render(); }
   else if (a === 'reqDone') { const r = S.reqs.find(x => x.id === v); if (r) await run(() => updateDoc(doc(db, 'requests', v), { status: r.status === 'new' ? 'done' : 'new' }), r.status === 'new' ? 'Marked handled' : 'Marked new'); }
   else if (a === 'reqDel') { if (S.confirm !== 'r' + v) { S.confirm = 'r' + v; render(); return; } S.confirm = null; await run(() => deleteDoc(doc(db, 'requests', v)), 'Request deleted'); }
@@ -348,6 +459,13 @@ document.addEventListener('submit', async ev => {
   if (f.classList.contains('inv')) {
     const pid = f.dataset.p, em = f.querySelector('input').value.trim().toLowerCase(); if (!okEmail(em)) { toast('Please enter a valid email address'); return; }
     if (await run(() => setDoc(doc(db, 'partnerAdmins', pid), { emails: arrayUnion(em) }, { merge: true }))) { S.invite = { pid, email: em }; f.reset(); render(); }
+    return;
+  }
+  if (f.id === 'fPost') {
+    const d = { pid: $('#poPid').value, date: $('#poDate').value, time: $('#poTime').value, platform: $('#poPlat').value, status: $('#poStat').value, text: $('#poText').value.trim(), by: S.email, at: serverTimestamp() };
+    if (!pd(d.date)) { toast('Please choose a date'); return; } if (!d.text) { toast("Please describe what the post is about"); return; } if (!canPost(d.pid)) { toast("You can only add posts for your own partner"); return; }
+    const id = S.editPost || nid('s');
+    if (await run(() => setDoc(doc(db, 'posts', id), d), S.editPost ? 'Post updated' : 'Added to the calendar')) { S.editPost = null; S.calDay = d.date; S.calMonth = d.date.slice(0, 7); render(); }
     return;
   }
   if (f.id === 'fRequest') {
@@ -394,13 +512,15 @@ function setupScoped() {
   S.sup = !!S.email && supList().includes(S.email);
   const scope = !S.email ? 'public' : S.sup ? 'sup:' + S.email : 'user:' + S.email;
   if (scope === S.scope) { render(); return; }
-  S.scope = scope; scoped.forEach(u => u()); scoped = []; S.admins = {}; S.notes = {}; S.act = {}; S.myPids = []; S.logged = false;
+  S.scope = scope; scoped.forEach(u => u()); scoped = []; S.admins = {}; S.notes = {}; S.act = {}; S.myPids = []; S.logged = false; S.posts = [];
   if (S.sup) {
     scoped.push(onSnapshot(collection(db, 'partnerAdmins'), s => { const o = {}; s.docs.forEach(d => { o[d.id] = (d.data().emails || []).map(x => String(x).toLowerCase()); }); S.admins = o; render(); }, failed));
     scoped.push(onSnapshot(collection(db, 'notes'), s => { const o = {}; s.docs.forEach(d => { o[d.id] = d.data().items || {}; }); S.notes = o; render(); }, failed));
+    scoped.push(onSnapshot(collection(db, 'posts'), s => { S.posts = docsOf(s); render(); }, failed));
     scoped.push(onSnapshot(collection(db, 'requests'), s => { S.reqs = docsOf(s).sort((a, b) => tms(b.at) - tms(a.at)); render(); }, failed));
     scoped.push(onSnapshot(collection(db, 'activity'), s => { const o = {}; s.docs.forEach(d => { o[d.id] = d.data(); }); S.act = o; render(); }, failed));
   } else if (S.email) {
+    if (calOK()) scoped.push(onSnapshot(collection(db, 'posts'), s => { S.posts = docsOf(s); render(); }, failed));
     const noteSubs = {};
     scoped.push(onSnapshot(query(collection(db, 'partnerAdmins'), where('emails', 'array-contains', S.email)), s => {
       S.myPids = s.docs.map(d => d.id);

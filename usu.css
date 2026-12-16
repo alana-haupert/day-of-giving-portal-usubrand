@@ -237,3 +237,12 @@ header select optgroup{background:var(--aggie);color:var(--white);font-style:nor
 .kitgrid.logos figure{background:var(--gray-lighter)}.kitgrid.logos figure:last-child{background:var(--blue-dark)}
 .wordmark{padding:4px 0}
 @media(max-width:600px){.kitsec .btn{white-space:normal;text-align:center}}
+/* Phones: keep Sign in on the same row as the menu tabs (tabs wrap beside it if there are many) */
+@media(max-width:560px){
+  .navbar .uwrap{flex-wrap:nowrap;align-items:flex-start;gap:6px;padding:0 6px 0 8px}
+  .navbar nav{flex:1 1 auto;gap:0}
+  .navbar nav a{padding:14px 9px;font-size:15px}
+  header .signin{width:auto;flex:none;padding:4px 0;gap:6px}
+  header .signin .who{display:none}
+  header .signin button{min-height:44px;padding:0 14px;white-space:nowrap}
+}

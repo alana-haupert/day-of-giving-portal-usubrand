@@ -249,3 +249,18 @@ header select optgroup{background:var(--aggie);color:var(--white);font-style:nor
 /* guides + print */
 .guide h2{margin-bottom:4px}.guide h3{margin:22px 0 6px}.guide ol,.guide ul{padding-inline-start:1.3em;margin:6px 0}.guide li{margin:5px 0}.guide p{margin:6px 0}
 @media print{header,footer,#hero,#toast,#main button,.skip{display:none!important}#main .card{border:0;box-shadow:none;padding:0;margin:0 0 18px;break-inside:auto}body{background:#fff}}
+/* keep the signed-in email and Sign out on the same row as the tabs, even with all supervisor tabs */
+.navbar .uwrap{flex-wrap:nowrap;align-items:center}
+.navbar nav{flex:1 1 auto;min-width:0;flex-wrap:wrap;gap:0}
+.navbar nav a{padding:14px 11px}
+header .signin{flex:none;flex-wrap:nowrap;width:auto}
+.navbar .who{font-size:14px;line-height:1.3;text-align:right}
+.navbar .who b{display:block;font-weight:400;color:var(--white)}
+@media(max-width:1000px){.navbar .who{display:none}}
+@media(max-width:560px){.navbar .uwrap{align-items:flex-start}.navbar nav a{padding:14px 9px}}
+/* partner tiles: names start at the top-left, percent in a fixed column, bars line up along the bottom */
+.ptile{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;height:100%}
+.ptile .pn{flex:1 1 auto;align-items:flex-start}
+.ptile .pn>span:first-child{flex:1 1 auto;min-width:0;text-align:left}
+.ptile .pp{flex:none;min-width:3.2em;text-align:right}
+.ptile .mini{flex:none}

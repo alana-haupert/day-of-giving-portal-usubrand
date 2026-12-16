@@ -64,13 +64,13 @@ const supList = () => [...new Set([...FOUNDERS, ...((S.roles.supervisors) || [])
 
 // ---------- render ----------
 function render() {
-  const views = S.sup ? ['home', 'checklist', 'social', 'overview', 'activity', 'requests', 'responses', 'manage', 'guide'] : S.email && S.myPids.length ? ['home', 'checklist', 'social', 'guide'] : ['home', 'checklist', 'social'];
+  const views = S.sup ? ['home', 'checklist', 'social', 'overview', 'activity', 'requests', 'responses', 'manage', 'guide'] : S.email && S.myPids.length ? ['home', 'checklist', 'overview', 'social', 'guide'] : ['home', 'checklist', 'overview', 'social'];
   if (S.view === 'signin' && S.email) S.view = 'home';
   if (S.view !== 'signin' && !views.includes(S.view)) S.view = 'home';
   const newReqs = S.reqs.filter(r => r.status === 'new').length;
   const labels = { social: 'Social', requests: 'Requests' + (newReqs ? ` (${newReqs})` : ''), home: 'Home', checklist: S.myPids.length && !S.sup ? 'My checklist' : 'Partner pages', overview: 'All partners', activity: 'Activity', manage: 'Manage', responses: 'Responses', guide: 'Guide' };
   $('#nav').innerHTML = views.map(v => `<a href="#${v}"${v === S.view ? ' aria-current="page"' : ''}>${labels[v]}</a>`).join('');
-  $('#who').textContent = S.email ? S.email + ' · ' + roleName() : '';
+  $('#who').innerHTML = S.email ? '<b>' + esc(S.email) + '</b>' + esc(roleName()) : '';
   $('#authBtns').innerHTML = S.email ? '<button data-act="signout">Sign out</button>' : '<button data-act="signin">Sign in</button>';
   const home = S.view === 'home';
   $('#hero').className = home ? 'uhero' : 'band wrap';
@@ -320,7 +320,7 @@ function renderOverview() {
   if (!S.partners.length) { $('#main').innerHTML = '<div class="empty"><h2>No partners yet</h2><a href="#manage">Add partners under Manage</a></div>'; return; }
   $('#main').innerHTML = catGroups(S.partners).map(g => {
     const rows = g.ps.map(p => ({ p, s: stats(p.id) })).sort((a, b) => b.s.pct - a.s.pct || byName(a.p, b.p));
-    return `<section class="card scroll"><h2 class="gh">${esc(g.c)}<span>${g.ps.length} partner${g.ps.length === 1 ? '' : 's'} · ${sum(g.ps)}% complete</span></h2><table class="stack"><thead><tr><th>Partner</th><th>Progress</th><th style="text-align:right">Done</th><th style="text-align:right">Past due</th><th>Admins</th><th>Last check-off</th></tr></thead><tbody>${rows.map(({ p, s }) => `<tr><td><button class="link" data-act="open" data-p="${esc(p.id)}">${esc(p.name)}</button><div class="small">${esc(p.contact || '')}</div></td><td><div class="mini"><i style="width:${s.pct}%"></i></div></td><td class="n">${s.pct}% · ${s.done}/${s.total}</td><td class="n" style="${s.late ? 'color:var(--red);font-weight:600' : ''}">${s.late}</td><td>${(S.admins[p.id] || []).length}</td><td>${s.last ? esc(when(s.last)) : '—'}</td></tr>`).join('')}</tbody></table></section>`;
+    return `<section class="card scroll"><h2 class="gh">${esc(g.c)}<span>${g.ps.length} partner${g.ps.length === 1 ? '' : 's'} · ${sum(g.ps)}% complete</span></h2><table class="stack"><thead><tr><th>Partner</th><th>Progress</th><th style="text-align:right">Done</th><th style="text-align:right">Past due</th>${S.sup ? '<th>Admins</th>' : ''}<th>Last check-off</th></tr></thead><tbody>${rows.map(({ p, s }) => `<tr><td><button class="link" data-act="open" data-p="${esc(p.id)}">${esc(p.name)}</button><div class="small">${esc(p.contact || '')}</div></td><td><div class="mini"><i style="width:${s.pct}%"></i></div></td><td class="n">${s.pct}% · ${s.done}/${s.total}</td><td class="n" style="${s.late ? 'color:var(--red);font-weight:600' : ''}">${s.late}</td>${S.sup ? `<td>${(S.admins[p.id] || []).length}</td>` : ''}<td>${s.last ? esc(when(s.last)) : '—'}</td></tr>`).join('')}</tbody></table></section>`;
   }).join('');
 }
 function renderActivity() {
@@ -352,6 +352,8 @@ function renderManage() {
     <div class="people-list">${supList().map(em => `<div class="prow"><span class="pill">${esc(em)}${FOUNDERS.includes(em) ? '' : `<button data-act="rmSup" data-v="${esc(em)}" aria-label="Remove supervisor ${esc(em)}">×</button>`}</span><button class="cp pwbtn" data-act="tempPw" data-v="${esc(em)}" aria-label="Temporary password for ${esc(em)}">${S.confirm === 'w' + em ? 'Click again to confirm' : 'Temporary password'}</button></div>`).join('')}</div>${pwPanel('sup')}
     <form id="fSup" class="row"><input type="email" id="supEmail" required placeholder="Add a supervisor by email" aria-label="Add a supervisor by email" style="flex:1 1 220px;width:auto"><button class="pri">Add supervisor</button></form></section>
   <section class="card"><h2>Event</h2><form id="fEvent" class="form" style="margin-top:14px"><label>Event name<input id="evName" value="${esc(S.cfg.name || 'A Day of Giving')}"></label><label>Event date<input id="evDate" type="date" value="${esc(S.cfg.date || '')}"></label><div class="full"><button class="pri">Save event</button></div></form></section>
+  <section class="card"><h2>Email alerts</h2><p class="small">When someone sends the contact form, a short alert (topic and area only, not the message) goes to this address through the free FormSubmit service. The very first alert asks you to click <b>Activate</b> in an email from FormSubmit; check junk and quarantine if you don't see it.</p>
+  <form id="fAlerts" class="row"><input type="email" id="alertTo" maxlength="120" placeholder="Email for contact request alerts" aria-label="Email for contact request alerts" value="${esc((S.alerts || {}).to || '')}" style="flex:1 1 260px;width:auto"><button class="pri">Save</button></form></section>
   <section class="card"><h2>Contacts on the home page</h2><p class="small">Leave a row blank to hide it.</p><form id="fContacts">${[0, 1, 2].map(i => { const c = (S.contacts || [])[i] || {}; return `<div class="form" style="margin-bottom:14px"><label>Name<input id="cn${i}" maxlength="80" value="${esc(c.name || '')}"></label><label>Role<input id="cr${i}" maxlength="80" value="${esc(c.role || '')}"></label><label>Email<input id="ce${i}" type="email" maxlength="120" value="${esc(c.email || '')}"></label><label>Phone<input id="cp${i}" type="tel" maxlength="40" value="${esc(c.phone || '')}"></label></div>`; }).join('')}<button class="pri">Save contacts</button></form></section>
   <section class="card"><h2>${S.editTask ? 'Edit task' : 'Add a task'}</h2><p class="small">Every partner gets the same checklist.</p><form id="fTask" class="form">
   <label class="full">Task<input id="tTitle" required maxlength="140" value="${esc(e.title || '')}"></label>
@@ -455,7 +457,7 @@ const GUIDE_SUP = `<h2>Supervisor guide</h2><p class="small">How to run the port
 <li><b>All partners</b> shows each partner's percent done and overdue tasks.</li>
 <li><b>Activity</b> shows which admins haven't visited in 14+ days or never signed in. Reach out to them first.</li>
 <li><b>Responses</b> shows the funds, goals and matches partners entered.</li></ul>
-<h3>Contact requests</h3><p>You get an email when someone sends the contact form. Open <b>Requests</b>, click <b>Reply by email</b>, then <b>Mark handled</b>.</p>
+<h3>Contact requests</h3><p>You get an email when someone sends the contact form (set the address under <b>Manage → Email alerts</b>). Open <b>Requests</b>, click <b>Reply by email</b>, then <b>Mark handled</b>.</p>
 <h3>Back up once a month</h3><p>Open <b>Responses</b>, click <b>Download Excel</b>, then drag the file into the Box folder "Day of Giving Portal - Excel Backups".</p>
 <h3>Each new year</h3><ol><li>Update the event date under <b>Manage → Event</b>.</li><li>Review the tasks and due dates.</li><li>Download a final Excel backup before clearing anything.</li><li>Check the Social toolkit graphics still load (they come from usu.edu/adayofgiving).</li></ol>
 <h3>Good to know</h3><ul><li>Anyone can view progress without signing in. Only admins can check off their own partner's tasks.</li><li>Never send a temporary password to a shared mailbox someone else reads.</li></ul>`;
@@ -473,6 +475,12 @@ function renderGuide() {
   <p class="small" style="text-align:center"><button data-act="printGuide">Print this guide</button></p>`;
 }
 
+// Email alert for a new contact request, sent from the visitor's browser via FormSubmit (no message text).
+function alertNewRequest(d) {
+  const to = (S.alerts || {}).to; if (!okEmail(to)) return;
+  fetch('https://formsubmit.co/ajax/' + encodeURIComponent(to), { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ _subject: 'New Partner Portal contact request: ' + (d.topic || 'Message'), _template: 'box', _captcha: 'false', Topic: d.topic || 'Message', Area: d.partner || 'Not given', Next: 'Open the Requests tab to read and reply: ' + PORTAL + '#requests' }) }).catch(() => {});
+}
 // ---------- writes ----------
 async function run(fn, okMsg) {
   try { await fn(); if (okMsg) toast(okMsg); return true; }
@@ -682,12 +690,13 @@ document.addEventListener('submit', async ev => {
     if (!d.name || !d.message) { toast('Please fill in your name and message'); return; }
     if (!okEmail(d.email)) { toast('Please enter a valid email address'); return; }
     const btn = f.querySelector('button'); btn.disabled = true;
-    let ref; if (await run(async () => { ref = await addDoc(collection(db, 'requests'), { ...d, at: serverTimestamp(), status: 'new' }); })) { fetch(ADMIN_API + '/notify-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: ref.id }) }).catch(() => {}); S.reqSent = true; S.draft = {}; render(); document.getElementById('reqForm')?.focus(); }
+    let ref; if (await run(async () => { ref = await addDoc(collection(db, 'requests'), { ...d, at: serverTimestamp(), status: 'new' }); })) { alertNewRequest(d); S.reqSent = true; S.draft = {}; render(); document.getElementById('reqForm')?.focus(); }
     else btn.disabled = false;
     return;
   }
   if (f.classList.contains('tfform')) { const btn = f.querySelector('button.pri'); btn.disabled = true; await saveForm(S.pid, f.dataset.t); btn.disabled = false; return; }
   if (f.id === 'fSup') { const em = $('#supEmail').value.trim().toLowerCase(); if (!okEmail(em)) { toast('Please enter a valid email address'); return; } if (await run(() => setDoc(doc(db, 'config', 'roles'), { supervisors: arrayUnion(em) }, { merge: true }), 'Supervisor added')) f.reset(); }
+  if (f.id === 'fAlerts') { const to = $('#alertTo').value.trim().toLowerCase(); if (to && !okEmail(to)) { toast('Please enter a valid email address'); return; } await run(() => setDoc(doc(db, 'config', 'alerts'), { to }), to ? 'Alerts will go to ' + to : 'Alerts turned off'); return; }
   if (f.id === 'fContacts') {
     const list = [0, 1, 2].map(i => ({ name: $('#cn' + i).value.trim(), role: $('#cr' + i).value.trim(), email: $('#ce' + i).value.trim(), phone: $('#cp' + i).value.trim() })).filter(c => c.name);
     if (list.some(c => c.email && !okEmail(c.email))) { toast('Please check the email addresses'); return; }
@@ -712,6 +721,7 @@ onSnapshot(collection(db, 'tasks'), s => { S.tasks = docsOf(s); if (S.editTask &
 onSnapshot(collection(db, 'partners'), s => { S.partners = docsOf(s); loaded('partners'); }, failed);
 onSnapshot(collection(db, 'progress'), s => { const o = {}; s.docs.forEach(d => { o[d.id] = d.data().items || {}; }); S.prog = o; loaded('progress'); }, failed);
 onSnapshot(doc(db, 'config', 'event'), s => { S.cfg = s.exists() ? s.data() : {}; render(); }, failed);
+onSnapshot(doc(db, 'config', 'alerts'), s => { S.alerts = s.exists() ? s.data() : {}; render(); }, failed);
 onSnapshot(doc(db, 'config', 'contacts'), s => { S.contacts = s.exists() ? (s.data().list || []) : []; render(); }, failed);
 onSnapshot(doc(db, 'config', 'roles'), s => { S.roles = s.exists() ? s.data() : { supervisors: [] }; S.rolesLoaded = true; setupScoped(); }, failed);
 
